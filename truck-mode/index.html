@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truck mode for Google Maps · Case study · Raj Warudkar</title>
+<meta name="claude:search" content="A product design case study for a truck navigation mode inside a maps app, written in seven steps: clarify, users, pain points, insight, solutions, priorities, measures and trade-offs. Readers scroll through the story, key phone screens with the decision behind each, and try an embedded clickable phone prototype. Light editorial layout with a contents rail, like a portfolio case study.">
+<meta name="description" content="A concept case study: a truck mode inside Google Maps for long-haul drivers in India, with a working prototype.">
+<style>
+@font-face{font-family:Geist;font-weight:300 700;font-display:swap;src:url(assets/geist.woff2) format('woff2')}
+@font-face{font-family:TMComic;font-weight:400;font-display:swap;src:url(assets/comic-400.woff2) format('woff2')}
+@font-face{font-family:TMComic;font-weight:700;font-display:swap;src:url(assets/comic-700.woff2) format('woff2')}
+@font-face{font-family:'Noto Sans Devanagari';font-weight:500;font-display:swap;src:url(assets/noto-sans-devanagari-devanagari-500-normal.woff2) format('woff2')}
+:root{--paper:#F4F4F2;--ink:#0B0B0C;--g:#9a9a94;--mut:#55554f;--line:#dcdcd6;--blue:#2F6BFF;--blue-bg:#eaf0ff;--card:#fff;--cream:#f3efe4;--ok:#137333;--ok-bg:#e6f4ea;--warn:#a05a00;--warn-bg:#fdf3dc;--red:#b3261e;--red-bg:#fce8e6}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{font-family:Geist,'Noto Sans Devanagari',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--blue);color:#fff}
+img{display:block;max-width:100%}
+.dev{font-family:'Noto Sans Devanagari',Geist,sans-serif}
+
+/* rail */
+.rail{position:fixed;inset:0 auto 0 0;width:240px;border-right:1px solid var(--line);background:#efefec;padding:34px 24px 28px;display:flex;flex-direction:column;z-index:20}
+.rail .brand{font-size:22px;font-weight:600;letter-spacing:-.6px;line-height:1.1}
+.rail .brand span{color:var(--g)}
+.rail .sub{font-size:13px;color:var(--mut);margin-top:6px}
+.toc{margin-top:auto;margin-bottom:auto;padding:20px 0}
+.toc .lbl{font-size:12px;color:var(--g);padding-left:16px;margin-bottom:12px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:grid;grid-template-columns:32px 1fr;padding:5px 0 5px 16px;font-size:14.5px;color:#4a4a45;border-left:2px solid transparent;margin-left:-1px;transition:color .2s}
+.toc a span{font-size:12px;color:var(--g);padding-top:2px;font-variant-numeric:tabular-nums}
+.toc a:hover{color:var(--ink)}
+.toc a.on{color:var(--blue);border-left-color:var(--blue)}
+.toc a.on span{color:var(--blue)}
+.rail .cta{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 18px;border-radius:23px;background:var(--ink);color:#fff;font-size:14.5px;font-weight:500}
+.rail .cta:hover{background:var(--blue)}
+.rail .top{font-size:13.5px;color:var(--mut);margin-top:14px;padding-left:16px}
+.back{position:fixed;top:16px;right:16px;z-index:30;height:36px;padding:0 14px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px rgba(0,0,0,.06);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
+.back:hover{color:var(--blue)}
+.mbar{display:none}
+
+/* main */
+main{padding-left:240px}
+.sec{padding:120px 0;position:relative}
+.wrap{max-width:1120px;margin:0 auto;padding:0 56px}
+.eyebrow{font-size:14px;color:var(--mut);margin-bottom:22px}
+.mega{font-size:clamp(56px,9.2vw,112px);font-weight:600;letter-spacing:-.055em;line-height:.9}
+.mega .g{color:var(--g)}
+h2.h{font-size:clamp(36px,4.6vw,64px);font-weight:500;letter-spacing:-.035em;line-height:1.02}
+h2.h .g{color:var(--g)}
+h3{font-size:20px;font-weight:500;letter-spacing:-.3px;line-height:1.3}
+.lede{font-size:18px;line-height:1.6;color:#3d3d39;max-width:560px}
+.head2{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:end;margin-bottom:56px}
+.muted{color:var(--mut)}
+.small{font-size:13.5px}
+
+/* hero */
+.htop{position:relative}
+.htruck{display:block;height:auto;margin:4px 0 -2px auto;width:clamp(180px,30vw,280px);filter:drop-shadow(0 10px 10px rgba(0,0,0,.12));animation:drive 1.8s cubic-bezier(.2,.8,.2,1) .2s both;transform-origin:50% 100%}
+.htruck:hover{animation:honk .5s ease-in-out}
+@keyframes drive{0%{transform:translateX(70vw);opacity:0}10%{opacity:1}82%{transform:translateX(-10px) rotate(-.6deg)}92%{transform:translateX(3px) rotate(.3deg)}100%{transform:none}}
+@keyframes honk{0%,100%{transform:none}25%{transform:translateY(-3px) rotate(-.8deg)}50%{transform:translateY(0) rotate(.5deg)}75%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.htruck{animation:none}}
+.hero .htop+hr{margin-top:0}
+.sec.hero{padding-top:64px}
+@media (max-width:1099px){.sec.hero{padding-top:36px}}
+.hero hr{border:0;border-top:1px solid var(--line);margin:44px 0 34px}
+.hgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:64px}
+.hgrid p{font-size:18px;color:#2b2b28;line-height:1.6}
+.meta{display:grid;grid-template-columns:110px 1fr;gap:14px 20px;font-size:15px}
+.meta dt{color:var(--mut)}
+.btnrow{display:flex;gap:22px;align-items:center;margin-top:30px;flex-wrap:wrap}
+.btn{height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;gap:10px;font-size:15.5px;font-weight:500}
+.btn:hover{background:var(--blue)}
+.lnk{font-size:15.5px;font-weight:500;border-bottom:1.5px solid currentColor;padding-bottom:1px}
+.lnk:hover{color:var(--blue)}
+.stagephones{margin-top:72px;background:#e9e9e5;border-radius:32px;padding:56px 40px 0;display:flex;justify-content:center;gap:28px;overflow:hidden;align-items:flex-end}
+.stagephones figure{width:min(260px,27%);display:flex;flex-direction:column}
+.stagephones figure:nth-child(2){transform:translateY(-28px)}
+.ph{border-radius:34px;border:7px solid #111;overflow:hidden;background:#111;box-shadow:0 30px 60px -28px rgba(0,0,0,.45)}
+.ph img{width:100%;height:auto;aspect-ratio:390/844}
+.stagephones figcaption{font-size:13px;color:var(--mut);text-align:center;padding:14px 0 26px}
+
+/* glance */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{background:#fff;border-radius:20px;padding:22px 22px 24px;border:1px solid #e7e7e2}
+.tile .k{font-size:12.5px;color:var(--blue);font-weight:500;letter-spacing:.2px}
+.tile p{font-size:16px;line-height:1.45;margin-top:10px}
+.steps7{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.steps7 a{height:40px;padding:0 16px 0 10px;border-radius:20px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.steps7 a span{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px}
+.steps7 a:hover{border-color:var(--blue);color:var(--blue)}
+
+/* dark */
+.dark{background:var(--ink);color:#f2f2ee}
+.dark .h .g{color:#6f6f69}
+.dark .lede,.dark .muted{color:#a9a9a2}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.beat{border-top:1px solid #2c2c2a;padding-top:22px}
+.beat .k{font-size:13px;color:#7fa2ff}
+.beat h3{margin:8px 0 10px}
+.beat p{font-size:15px;color:#b9b9b2;line-height:1.6}
+
+/* cream */
+.cream{background:var(--cream);background-image:radial-gradient(#d9d2bf 1px,transparent 1px);background-size:22px 22px}
+.timeline{position:relative;display:grid;gap:0;margin-top:10px}
+.tl{display:grid;grid-template-columns:120px 28px 1fr;gap:0 18px;align-items:start;padding-bottom:26px}
+.tl .t{font-size:15px;font-weight:500;text-align:right;padding-top:14px;font-variant-numeric:tabular-nums}
+.tl .dot{position:relative;height:100%}
+.tl .dot:before{content:"";position:absolute;left:13px;top:0;bottom:-26px;width:2px;background:#d8cfb8}
+.tl:last-child .dot:before{display:none}
+.tl .dot i{position:absolute;left:6px;top:16px;width:16px;height:16px;border-radius:50%;background:var(--cream);border:3px solid var(--ink)}
+.tl .dot i.bad{border-color:#d93025}
+.tl .card{background:#fff;border-radius:18px;padding:16px 20px;border:1px solid #e8e2d2}
+.tl .card b{font-weight:500}
+.tl .card p{font-size:15px;color:#4a4a45;margin-top:4px;line-height:1.55}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.t-red{background:var(--red-bg);color:var(--red)}
+.t-ok{background:var(--ok-bg);color:var(--ok)}
+.t-warn{background:var(--warn-bg);color:var(--warn)}
+.t-blue{background:var(--blue-bg);color:#1d4fd6}
+.t-grey{background:#ececE8;color:#4a4a45}
+.disclaim{font-size:13px;color:#7a7466;margin-top:6px;display:flex;gap:8px;align-items:flex-start}
+
+/* step header + pointers */
+.snum{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--blue);font-weight:500;margin-bottom:18px}
+.snum b{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600}
+.pointers{background:#fff;border-radius:24px;border:1px solid #e7e7e2;overflow:hidden;margin-bottom:56px}
+.pt{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:20px 28px;border-top:1px solid #efefeb}
+.pt:first-child{border-top:0}
+.pt .pk{font-size:13.5px;color:var(--mut);display:flex;gap:10px;align-items:center;font-weight:500}
+.pt .pk svg{flex:none}
+.pt p,.pt li{font-size:16px;line-height:1.55}
+.pt ul{list-style:none;display:grid;gap:6px}
+.pt li{display:flex;gap:10px;align-items:flex-start}
+.pt.dec{background:#f6f8ff;border-left:3px solid var(--blue);padding-left:25px}
+.pt.dec .pk{color:var(--blue)}
+.pt.dec p{font-weight:500}
+.flowchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flowchips span{background:#f1f1ee;border-radius:8px;padding:4px 10px;font-size:14px}
+.flowchips i{color:var(--g);font-style:normal}
+
+.sub-h{font-size:13px;color:var(--mut);letter-spacing:.3px;text-transform:uppercase;margin:0 0 16px;font-weight:500}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.qa{background:#fff;border-radius:20px;padding:22px;border:1px solid #e7e7e2}
+.qa .q{font-size:13px;color:var(--mut)}
+.qa h3{margin:8px 0 8px;font-size:18px}
+.qa p{font-size:15px;color:#3d3d39;line-height:1.55}
+.facts{margin-top:16px;background:var(--ink);color:#eee;border-radius:24px;padding:30px 32px}
+.facts h3{color:#fff}
+.facts ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:20px;counter-reset:f}
+.facts li{font-size:15px;line-height:1.6;color:#c4c4bd;border-top:1px solid #2c2c2a;padding-top:16px}
+.facts li b{color:#fff;font-weight:500;display:block;margin-bottom:6px}
+.facts a{color:#9db6ff;border-bottom:1px solid #3a4d80;font-size:13px}
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.scope > div{background:#fff;border-radius:20px;padding:22px 24px;border:1px solid #e7e7e2}
+.scope ul{list-style:none;margin-top:12px;display:grid;gap:8px}
+.scope li{display:flex;gap:10px;font-size:15px;align-items:flex-start}
+.ps{margin-top:16px;border-radius:20px;padding:24px 28px;background:var(--blue);color:#fff}
+.ps .k{font-size:13px;opacity:.8}
+.ps p{font-size:22px;line-height:1.4;letter-spacing:-.3px;margin-top:6px;font-weight:500}
+
+/* users */
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ucard{background:#fff;border-radius:20px;padding:22px;border:1px solid #e7e7e2;display:flex;flex-direction:column;gap:10px}
+.ucard.focus{border:2px solid var(--blue);box-shadow:0 12px 30px -18px rgba(47,107,255,.6)}
+.ucard .l{font-size:13px;color:var(--mut)}
+.ucard h3{font-size:18px}
+.ucard p{font-size:14.5px;color:#4a4a45;line-height:1.5;flex:1}
+.persona{margin-top:16px;display:grid;grid-template-columns:300px 1fr;gap:0;background:#fff;border-radius:24px;overflow:hidden;border:1px solid #e7e7e2}
+.persona .pl{background:#101b14;color:#fff;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.persona .pl .av{width:64px;height:64px;border-radius:50%;background:#2a4a35;display:grid;place-items:center;font-size:26px;font-weight:600;color:#bfe8cc}
+.persona .pl h3{font-size:26px;letter-spacing:-.5px}
+.persona .pl .muted{color:#9fb8a7;font-size:14px}
+.persona .pr{padding:28px 32px;display:grid;grid-template-columns:1fr 1fr;gap:22px 32px}
+.persona .pr h4{font-size:13px;color:var(--mut);font-weight:500;margin-bottom:6px}
+.persona .pr p{font-size:15px;line-height:1.55}
+.persona .quote{grid-column:1/-1;font-size:22px;letter-spacing:-.3px;line-height:1.4;border-top:1px solid #efefeb;padding-top:20px}
+
+/* journey */
+.journey{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.jcol{background:#fff;border-radius:22px;border:1px solid #e7e7e2;padding:20px;display:flex;flex-direction:column;gap:12px}
+.jcol .jh{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500}
+.jcol .jh span{color:var(--g);font-weight:400;font-size:13px}
+.qcard{border-radius:16px;background:#f7f7f4;padding:14px 16px}
+.qcard p{font-size:16px;line-height:1.45;letter-spacing:-.1px}
+.qcard .row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+table.vs{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:20px;overflow:hidden;border:1px solid #e7e7e2;font-size:15px;margin-top:16px}
+table.vs th{text-align:left;font-weight:500;font-size:13px;color:var(--mut);padding:14px 20px;background:#fafaf8;border-bottom:1px solid #efefeb}
+table.vs td{padding:14px 20px;border-bottom:1px solid #efefeb;vertical-align:top;line-height:1.5}
+table.vs tr:last-child td{border-bottom:0}
+table.vs td.old{color:#7a7a74;text-decoration:line-through;text-decoration-color:#c9c9c2}
+
+/* insight */
+.insight{background:var(--ink);color:#fff}
+.bigq{font-size:clamp(38px,5.4vw,76px);font-weight:500;letter-spacing:-.04em;line-height:1.02;max-width:1000px}
+.bigq .g{color:#6f6f69}
+.insight .lede{color:#b5b5ae;max-width:640px;margin-top:28px;font-size:19px}
+.v12{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:56px}
+.v12 > div{border-radius:20px;padding:22px 24px;border:1px solid #2c2c2a}
+.v12 .k{font-size:13px;color:#8a8a84}
+.v12 p{font-size:19px;line-height:1.45;margin-top:8px}
+.v12 .new{border-color:#2F6BFF;background:#101a33}
+.v12 .new .k{color:#9db6ff}
+.principles{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:56px}
+.principles div{border-top:1px solid #2c2c2a;padding-top:18px}
+.principles .n{font-size:13px;color:#7fa2ff}
+.principles h3{color:#fff;margin:6px 0 8px}
+.principles p{font-size:14.5px;color:#a9a9a2;line-height:1.55}
+.insight .pointers{background:#151517;border-color:#262626}
+.insight .pt{border-top-color:#232325}
+.insight .pt .pk{color:#8a8a84}
+.insight .pt.dec{background:#101a33}
+.insight .pt.dec .pk{color:#9db6ff}
+.insight .flowchips span{background:#232325;color:#e4e4de}
+.dark .flowchips span{background:#232325;color:#e4e4de}
+.ripple{margin-top:48px;border-top:1px solid #2c2c2a;padding-top:22px;display:flex;flex-direction:column;gap:14px}.ripple .k{font-size:13px;color:#7fa2ff}
+.strip.origin{margin-top:56px}.dark .pn,.dark .shd em{color:var(--ink)}.dark .shd b{color:#fff}.dark .shd span{color:#a9a9a2}
+.alsohit{margin-top:14px;background:#fff;border-radius:20px;padding:22px;border:1px dashed #c9c9c2;display:grid;grid-template-columns:1fr auto;gap:6px 24px;align-items:center}.alsohit .l{font-size:13px;color:var(--mut);grid-column:1/-1}.alsohit h3{margin:0}.alsohit p{grid-column:1;margin:0;color:#55554f}.alsohit .tag{grid-column:2;grid-row:2/4}
+@media (max-width:700px){.alsohit{grid-template-columns:1fr}.alsohit .tag{grid-column:1;grid-row:auto;justify-self:start}}
+
+/* solutions */
+.smap{background:#fff;border-radius:24px;border:1px solid #e7e7e2;overflow:hidden}
+.smap .r{display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:24px;padding:18px 26px;border-top:1px solid #efefeb;align-items:center;font-size:15px}
+.smap .r:first-child{border-top:0;background:#fafaf8;font-size:13px;color:var(--mut);padding:12px 26px}
+.smap .r b{font-weight:500}
+.flow{background:#fff;border-radius:24px;border:1px solid #e7e7e2;padding:30px 28px 28px;margin-top:16px;overflow-x:auto}
+.fl{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:0;min-width:860px}
+.fn{position:relative;padding-right:28px}
+.fn .bx{border:1.5px solid var(--blue);background:#f6f8ff;border-radius:14px;padding:12px 14px;min-height:84px}
+.fn .bx.st{border-style:dashed;border-color:#b9b9b2;background:#fafaf8}
+.fn .bx .i{font-size:11.5px;color:var(--blue);font-weight:600}
+.fn .bx b{display:block;font-size:14.5px;font-weight:500;line-height:1.3;margin-top:4px}
+.fn .bx span{font-size:12.5px;color:var(--mut);line-height:1.35;display:block;margin-top:3px}
+.fn:not(:last-child):after{content:"";position:absolute;right:6px;top:40px;width:16px;height:2px;background:#9a9a94}
+.fn:not(:last-child):before{content:"";position:absolute;right:5px;top:36px;border:5px solid transparent;border-left:7px solid #9a9a94;transform:translateX(7px)}
+.lane2{margin-top:24px;position:relative}
+.lane2 .fn{padding-right:28px}
+.lane2 .fn .bx{border-style:dashed;border-color:#c9a64a;background:#fffaf0}
+.lane2 .fn .bx .i{color:#a05a00}
+.lane2 .fn:after,.lane2 .fn:before{display:none}
+.lane2 .fn .up{position:absolute;left:28px;top:-24px;height:24px;border-left:2px dashed #c9a64a}
+.lane-lbl{font-size:12px;color:var(--mut);margin:0 0 10px;display:flex;gap:16px}
+.lane-lbl i{display:inline-block;width:14px;height:10px;border-radius:3px;border:1.5px solid var(--blue);background:#f6f8ff;margin-right:6px;vertical-align:-1px}
+.lane-lbl i.y{border:1.5px dashed #c9a64a;background:#fffaf0}
+
+.screens{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.scr{background:#fff;border-radius:24px;border:1px solid #e7e7e2;padding:22px;display:flex;flex-direction:column;gap:16px}
+.scr .phs{display:flex;gap:10px;justify-content:center;background:#ecece8;border-radius:16px;padding:22px 14px}
+.scr .phs .ip{width:60%}
+.scr .phs.two .ip{width:46%}
+.scr .phs.three .ip{width:31%}
+.scr .n{font-size:12.5px;color:var(--g)}
+.scr h3{font-size:19px;margin-top:2px}
+.scr .d{font-size:14.5px;line-height:1.5}
+.scr .d b{font-weight:500;color:var(--blue)}
+.scr .w{font-size:14px;color:var(--mut);line-height:1.5}
+.scr.wide{grid-column:span 2}
+
+.proto{background:#e9e9e5}
+.pframe{background:#f4f4f2;border-radius:28px;overflow:hidden;border:1px solid #dcdcd6;box-shadow:0 30px 80px -40px rgba(0,0,0,.35)}
+.pframe .tb{height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #e1e1dc;background:#fbfbf9;font-size:13px;color:var(--mut)}
+.pframe .tb i{width:11px;height:11px;border-radius:50%;background:#dcdcd6;display:inline-block}
+.pframe .tb a{margin-left:auto;color:var(--ink);font-weight:500}
+.pframe .tb a:hover{color:var(--blue)}
+.pframe iframe{display:block;width:100%;height:min(920px,92vh);border:0;background:#f4f4f2}
+
+/* priorities */
+.score{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:20px;overflow:hidden;border:1px solid #e7e7e2;font-size:14.5px}
+.score th{text-align:left;font-weight:500;font-size:12.5px;color:var(--mut);padding:12px 16px;background:#fafaf8;border-bottom:1px solid #efefeb}
+.score td{padding:13px 16px;border-bottom:1px solid #efefeb;vertical-align:middle}
+.score tr:last-child td{border-bottom:0}
+.score td:first-child{font-weight:500}
+.yes{color:var(--ok);font-weight:500}.no{color:#9a9a94}.part{color:var(--warn);font-weight:500}
+.nnn{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.nnn > div{border-radius:22px;padding:22px 24px}
+.nnn .now{background:var(--ink);color:#fff}
+.nnn .next{background:#fff;border:1px solid #e7e7e2}
+.nnn .not{background:transparent;border:1.5px dashed #c9c9c2}
+.nnn .k{font-size:13px;font-weight:500}
+.nnn .now .k{color:#9db6ff}
+.nnn h3{margin:6px 0 12px}
+.nnn ul{list-style:none;display:grid;gap:8px;font-size:15px}
+.nnn li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+.nnn .now li{color:#d6d6d0}
+.was{margin-top:16px;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;background:#fff;border-radius:20px;border:1px solid #e7e7e2;padding:20px 24px}
+.was .k{font-size:12.5px;color:var(--mut)}
+.was p{font-size:16px;margin-top:4px;line-height:1.45}
+
+/* measures */
+.north{background:var(--blue);color:#fff;border-radius:28px;padding:36px 40px;display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center}
+.north .k{font-size:13px;opacity:.8}
+.north p{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.6px;line-height:1.2;margin-top:10px;font-weight:500}
+.north .gauge{background:rgba(255,255,255,.12);border-radius:20px;padding:20px;font-size:14px;line-height:1.5}
+.north .gauge b{font-weight:500;display:block;margin-bottom:6px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.m{background:#fff;border-radius:20px;border:1px solid #e7e7e2;padding:20px}
+.m .k{font-size:12.5px;color:var(--mut)}
+.m p{font-size:16px;line-height:1.4;margin-top:8px;font-weight:500}
+.m small{display:block;font-size:13px;color:var(--mut);margin-top:8px;line-height:1.45}
+.guard{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.guard .m{border-left:3px solid #d93025}
+.tos{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.to{background:#fff;border-radius:22px;border:1px solid #e7e7e2;padding:22px 24px;display:grid;gap:12px}
+.to .ten{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:500;letter-spacing:-.2px}
+.to .ten em{font-style:normal;color:var(--g);font-weight:400;font-size:14px}
+.to .dec{background:#f6f8ff;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.5}
+.to .dec b{color:var(--blue);font-weight:500}
+.to .where{font-size:13px;color:var(--mut)}
+
+/* reflection */
+.learn{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px}
+.learn div{border-top:1px solid var(--line);padding-top:18px}
+.learn .n{font-size:13px;color:var(--blue)}
+.learn h3{margin:6px 0 8px}
+.learn p{font-size:15px;color:#3d3d39;line-height:1.6}
+.honest{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.honest > div{border-radius:22px;padding:24px 26px}
+.honest .a{background:var(--warn-bg)}
+.honest .b{background:#fff;border:1px solid #e7e7e2}
+.honest ul{list-style:none;display:grid;gap:10px;margin-top:12px;font-size:15px}
+.honest li{display:flex;gap:10px;line-height:1.5}
+.src{margin-top:56px;font-size:13.5px;color:var(--mut)}
+.src ol{margin:10px 0 0 18px;display:grid;gap:6px}
+.src a{border-bottom:1px solid #c9c9c2}
+.src a:hover{color:var(--blue)}
+footer{border-top:1px solid var(--line);padding:36px 0 60px;font-size:13.5px;color:var(--mut)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+
+/* iPhone 16 frame */
+.ip{container-type:inline-size;width:100%}
+.ipd{--u:calc(100cqw / 427);position:relative;aspect-ratio:427/886;border-radius:calc(72 * var(--u));background:#0b0b0c;padding:calc(17 * var(--u));
+  box-shadow:inset 0 0 0 calc(2.5 * var(--u)) #4a4a4e,inset 0 0 0 calc(3.5 * var(--u)) #1b1b1d,inset 0 0 0 calc(6 * var(--u)) #050505,0 0 0 1px #2a2a2d,0 30px 60px -30px rgba(0,0,0,.5)}
+.ipd img{width:100%;height:100%;border-radius:calc(55 * var(--u));display:block;object-fit:cover;background:#eef0f1}
+.ipd .di{position:absolute;top:calc(28 * var(--u));left:50%;width:calc(126 * var(--u));height:calc(37 * var(--u));transform:translateX(-50%);background:#000;border-radius:calc(19 * var(--u))}
+.ipd .hw{position:absolute;width:calc(4 * var(--u));border-radius:calc(2 * var(--u));background:linear-gradient(90deg,#1f1f21,#56565b 45%,#2a2a2d)}
+.ipd .hw.l{left:calc(-3 * var(--u))}.ipd .hw.r{right:calc(-3 * var(--u));background:linear-gradient(270deg,#1f1f21,#56565b 45%,#2a2a2d)}
+.ipd .a{top:calc(152 * var(--u));height:calc(34 * var(--u))}.ipd .v1{top:calc(214 * var(--u));height:calc(64 * var(--u))}.ipd .v2{top:calc(292 * var(--u));height:calc(64 * var(--u))}
+.ipd .s{top:calc(238 * var(--u));height:calc(104 * var(--u))}.ipd .c{top:calc(520 * var(--u));height:calc(46 * var(--u));background:linear-gradient(270deg,#151517,#3a3a3e)}
+
+/* comics */
+.act{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;border-radius:8px;padding:18px 24px;font-family:TMComic,Geist,sans-serif;margin:0 0 30px}
+.act b{color:#E1FF4A;font-size:24px;font-weight:700}.act span{letter-spacing:2px;font-size:17px}
+.strip{margin-bottom:56px}.strip:last-child{margin-bottom:0}
+.shd{display:flex;align-items:center;gap:14px;margin-bottom:18px;font-family:TMComic,Geist,sans-serif;flex-wrap:wrap}
+.shd svg{background:#fff;border:3px solid var(--ink);border-radius:50%;padding:6px 6px 0;width:64px;height:64px;overflow:hidden!important}
+.shd b{font-size:23px;display:block;font-weight:700}.shd span{font-size:15.5px;color:#55554f}
+.shd em{margin-left:auto;font-style:normal;background:#fff;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 14px;border-radius:8px;font-size:17px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.pn{font-family:TMComic,Geist,sans-serif;border:3px solid var(--ink);border-radius:12px;box-shadow:6px 6px 0 var(--ink);padding:18px;display:flex;flex-direction:column;gap:14px;background:#fffdf7}
+.pn.lav{background:#b8c4ff}.pn.lime{background:#E1FF4A}
+.ptop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.cap{background:#FFF3A3;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:5px 12px;font-size:17px}
+.tg{display:inline-flex;align-items:center;gap:7px;background:#fff;border:2.5px solid var(--ink);border-radius:8px;padding:3px 10px;font-weight:700;font-size:14px;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.tg i{width:9px;height:9px;background:var(--ink);border-radius:2px}
+.prop{min-height:150px;display:flex;align-items:flex-end;padding:4px 2px 0}
+.say{display:flex;align-items:flex-end;gap:12px;margin-top:auto}
+.bub{flex:1;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:17px;line-height:1.35;position:relative;margin-bottom:30px}
+.bub small{display:block;font-family:Geist,sans-serif;font-size:10.5px;letter-spacing:1.3px;color:#55554f;margin-bottom:3px}
+.bub:after{content:"";position:absolute;left:-11px;bottom:14px;width:16px;height:16px;background:#fff;border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
+.bub.th:after{width:13px;height:13px;border:3px solid var(--ink);border-radius:50%;transform:none;left:-20px;bottom:4px}
+.bub.th:before{content:"";position:absolute;left:-32px;bottom:-8px;width:8px;height:8px;border:2.5px solid var(--ink);border-radius:50%;background:#fff}
+.pbar{background:var(--ink);color:#fff;border-radius:999px;padding:9px 14px;display:flex;align-items:center;gap:10px;font-size:15.5px}
+.pbar i{width:26px;height:26px;border-radius:50%;background:#FF5A3C;display:grid;place-items:center;font-style:normal;font-size:14px;flex:none}
+.a2{display:flex;justify-content:center;padding:4px 0}.a2 .ip{width:52%}
+.comicbox{background:var(--cream);background-image:radial-gradient(#d9d2bf 1px,transparent 1px);background-size:22px 22px;border-radius:28px;padding:40px 36px;margin-top:56px}
+
+/* research + personas */
+.stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stt{background:#fff;border-radius:20px;border:1px solid #e7e7e2;padding:20px;display:flex;flex-direction:column}
+.stt b{font-size:42px;font-weight:600;letter-spacing:-1.6px;line-height:1}
+.stt p{font-size:15px;margin-top:10px;line-height:1.45}
+.stt .so{font-size:12px;color:var(--mut);margin-top:8px}.stt .so a{border-bottom:1px solid #c9c9c2}
+.stt .im{margin-top:auto;padding-top:12px;border-top:1px dashed #dcdcd6;font-size:13.5px;color:#1d4fd6;line-height:1.45}
+.stt .im:before{content:"→ "}
+.stt .sp{flex:1;min-height:12px}
+.pcards{display:grid;gap:18px;margin-top:18px}
+.pc{display:grid;grid-template-columns:300px minmax(0,1fr);background:#fff;border-radius:24px;border:1px solid #e7e7e2;overflow:hidden}
+.photo{position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;min-height:360px}
+.pc-ramesh{background:#FFE7A8}.pc-gurpreet{background:#C9D3FF}.pc-arjun{background:#CDEFD9}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-av svg{width:220px!important;height:auto}
+.pcb{padding:28px 32px}
+.ptag{display:inline-flex;height:26px;align-items:center;padding:0 10px;border-radius:13px;background:var(--blue-bg);color:#1d4fd6;font-size:12.5px;font-weight:500}
+.pc h3{font-size:28px;letter-spacing:-.6px;margin-top:10px}.pc .role{color:var(--mut);font-size:15px}
+.pc blockquote{font-family:TMComic,Geist,sans-serif;font-size:22px;line-height:1.35;margin:16px 0 18px;background:#fffdf7;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);border-radius:14px;padding:12px 16px;display:inline-block}
+.pc dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 22px;padding:16px 0;border-top:1px solid #efefeb;border-bottom:1px solid #efefeb}
+.pc dt{font-size:12.5px;color:var(--mut)}.pc dd{font-size:14.5px;line-height:1.4;margin-top:2px}
+.gp{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+.gp h4{font-size:13px;color:var(--mut);font-weight:500;margin-bottom:6px}
+.gp ul{list-style:none;display:grid;gap:5px;font-size:14.5px;line-height:1.45}
+.gp li:before{content:"– ";color:var(--g)}
+.fix{margin-top:16px;background:#f6f8ff;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.5}
+.fix b{display:block;color:var(--blue);font-weight:500;font-size:13px}
+
+/* reveal */
+.js [data-rv]{opacity:0;transform:translateY(22px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.js [data-rv].in{opacity:1;transform:none}
+
+@media (max-width:1099px){
+  .rail{display:none}main{padding-left:0}
+  .mbar{display:flex;position:sticky;top:0;z-index:25;height:56px;align-items:center;justify-content:space-between;padding:0 16px 0 20px;background:rgba(244,244,242,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);transition:transform .28s cubic-bezier(.2,.7,.2,1)}
+  .mbar.hide{transform:translateY(-100%)}
+  .mbar b{font-weight:600;letter-spacing:-.3px}
+  .mbar a{height:36px;padding:0 14px;border-radius:18px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;display:flex;align-items:center}
+  .back{display:none}
+}
+@media (max-width:900px){
+  .wrap{padding:0 22px}.sec{padding:84px 0}
+  .head2,.hgrid,.grid2,.scope,.v12,.persona,.honest,.north,.guard,.tos{grid-template-columns:1fr}
+  .head2{gap:20px}
+  .tiles,.grid4,.ucards,.mgrid{grid-template-columns:1fr 1fr}
+  .cols3,.journey,.facts ol,.principles,.learn,.nnn,.screens{grid-template-columns:1fr}
+  .scr.wide{grid-column:auto}
+  .pt{grid-template-columns:1fr;gap:6px;padding:18px 20px}
+  .pt.dec{padding-left:17px}
+  .persona .pr{grid-template-columns:1fr;padding:24px}
+  .smap .r{grid-template-columns:1fr;gap:4px}
+  .smap .r:first-child{display:none}
+  .stagephones{padding:32px 14px 0;gap:10px}
+  .stagephones figure{width:33%}
+  .stagephones figcaption{font-size:11px}
+  .was{grid-template-columns:1fr}
+  .was .arr{transform:rotate(90deg);justify-self:start}
+  .tl{grid-template-columns:64px 24px 1fr;gap:0 10px}
+  .tl .dot i{left:4px}.tl .dot:before{left:11px}
+  .score{font-size:13px}.score th,.score td{padding:10px}
+  .pframe iframe{height:760px}
+}
+.pgrid{}
+@media (max-width:900px){.pgrid,.stats4{grid-template-columns:1fr 1fr}.pc{grid-template-columns:1fr}.photo{min-height:260px}.pc dl{grid-template-columns:1fr 1fr}.comicbox{padding:26px 16px}.pcb{padding:22px}}
+@media (max-width:700px){.pgrid{grid-template-columns:1fr}.shd em{margin-left:0}}
+@media (max-width:520px){.stats4{grid-template-columns:1fr}.gp{grid-template-columns:1fr}.tiles,.grid4,.ucards,.mgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');document.body.classList.add('js')</script>
+
+<aside class="rail">
+  <div><div class="brand">Truck mode<br><span>for Google Maps</span></div><div class="sub">Case study · concept</div></div>
+  <nav class="toc"><div class="lbl">Contents</div><ol id="toc">
+    <li><a href="#intro"><span>01</span>Intro</a></li>
+    <li><a href="#glance"><span>02</span>At a glance</a></li>
+    <li><a href="#story"><span>03</span>The story</a></li>
+    <li><a href="#clarify"><span>04</span>Clarify</a></li>
+    <li><a href="#users"><span>05</span>Users</a></li>
+    <li><a href="#pains"><span>06</span>Pain points</a></li>
+    <li><a href="#insight"><span>07</span>Insight</a></li>
+    <li><a href="#solutions"><span>08</span>Solutions</a></li>
+    <li><a href="#prototype"><span>09</span>Prototype</a></li>
+    <li><a href="#priorities"><span>10</span>Priorities</a></li>
+    <li><a href="#measures"><span>11</span>Measures &amp; trade-offs</a></li>
+    <li><a href="#reflection"><span>12</span>Reflection</a></li>
+  </ol></nav>
+  <div><a class="cta" href="#prototype">Try the prototype <span>→</span></a><a class="top" href="#intro" style="display:block">Back to top ↑</a><a class="top" href="../" style="display:block;margin-top:8px">← Portfolio</a></div>
+</aside>
+<div class="mbar"><b>Truck mode</b><a href="prototype/index.html">Prototype</a></div>
+
+<main>
+<!-- 01 INTRO -->
+<section class="sec hero" id="intro">
+  <div class="wrap">
+    <div class="eyebrow">Case study · Personal concept, 2026</div>
+    <div class="htop"><h1 class="mega"><span class="g">Google Maps</span><br><span style="white-space:nowrap">Truck mode</span><img class="htruck" src="assets/truck.webp" alt="" aria-hidden="true" width="609" height="288"></h1></div>
+    <hr>
+    <div class="hgrid">
+      <div>
+        <p>Truck drivers in India drive with a navigation app made for cars. It doesn't know a loaded truck is 4.5 m tall, weighs 25 tonnes, or isn't allowed into some cities between 4 and 10 PM. I designed a truck mode inside Google Maps that gives drivers a route their truck can actually take, and checks the trip before the engine starts.</p>
+        <div class="btnrow"><a class="btn" href="#prototype">Try the prototype <span>→</span></a><a class="lnk" href="#clarify">Read the 7 steps</a></div>
+      </div>
+      <dl class="meta">
+        <dt>Role</dt><dd>Product designer, solo. Research, flows, UI, prototype</dd>
+        <dt>Type</dt><dd>Personal portfolio project. Not affiliated with Google</dd>
+        <dt>Market</dt><dd>India, medium and heavy goods trucks on long routes</dd>
+        <dt>Started with</dt><dd>A truck I saw fined on a no-entry road, and the jam it left behind</dd>
+      </dl>
+    </div>
+    <div class="stagephones" data-rv>
+      <figure><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/06-truck-route.webp" alt="Truck-legal route with reasons: avoids a low bridge and no-entry hours"><span class="di"></span></div></div><figcaption>Truck-legal route</figcaption></figure>
+      <figure><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/07-trip-check.webp" alt="Trip check screen listing legal checks, load and fuel, tolls"><span class="di"></span></div></div><figcaption>Trip check before start</figcaption></figure>
+      <figure><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/09-arrow.webp" alt="Big arrow mode with Hindi prompt"><span class="di"></span></div></div><figcaption>Big arrow mode</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 02 GLANCE -->
+<section class="sec" id="glance" style="padding-top:40px">
+  <div class="wrap">
+    <div class="eyebrow">At a glance</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Cars need the fastest road. <span class="g">Trucks need a road they're allowed on.</span></h2>
+      <p class="lede">I worked through the problem in seven steps. Each step below shows its goal, the assumptions I made, how I moved through it, what came out, and the decision I took.</p>
+    </div>
+    <div class="tiles" data-rv>
+      <div class="tile"><div class="k">Problem</div><p>Maps routes trucks like cars. Low bridges, weight limits and city no-entry hours turn a wrong turn into a fine or a stuck truck.</p></div>
+      <div class="tile"><div class="k">User</div><p>The long-haul driver, 35 to 55, who speaks a regional language and drives with a basic Android phone on a stand.</p></div>
+      <div class="tile"><div class="k">Insight</div><p>Drivers don't need the fastest route. They need a route their truck can actually take.</p></div>
+      <div class="tile"><div class="k">Build first</div><p>A truck profile, set once, and a trip check before every start: legal route, tolls, diesel, entry times.</p></div>
+    </div>
+    <div class="steps7" data-rv>
+      <a href="#clarify"><span>1</span>Clarify</a><a href="#users"><span>2</span>Users</a><a href="#pains"><span>3</span>Pain points</a><a href="#insight"><span>4</span>Insight</a><a href="#solutions"><span>5</span>Solutions</a><a href="#priorities"><span>6</span>Priorities</a><a href="#measures"><span>7</span>Measures &amp; trade-offs</a>
+    </div>
+  </div>
+</section>
+
+<!-- 03 STORY -->
+<section class="sec dark" id="story">
+  <div class="wrap">
+    <div class="eyebrow" style="color:#8a8a84">The story</div>
+    <div class="head2" data-rv>
+      <h2 class="h">It started on my way to work, <span class="g">stuck behind a truck that shouldn't have been there.</span></h2>
+      <p class="lede">On a busy road that most office commuters take, a truck turned in where trucks aren't allowed. Traffic police stopped it in the left lane and fined the driver. With one lane gone at rush hour, the rest of us sat in the jam. I was one of the drivers stuck behind it.</p>
+    </div>
+    <div class="strip origin"><div class="shd" data-rv><svg viewBox="0 0 200 212" width="54" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#9EC5FF;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#B27A4E;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#B27A4E;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1d1916;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 75 Q81 73 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 73 127 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M91 119 L109 119" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div><b>Me, driving to work</b><span>A road most office commuters take</span></div><em>“The truck that held up the road”</em></div><div class="pgrid"><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">Rush hour</span><span class="tg"><i></i>Busy office road</span></div>
+  <div class="prop"><svg viewBox="0 0 320 160" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="0" y="96" width="320" height="56" style="fill:#B8BDC6;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M0 124 H320" style="stroke:#fff;stroke-width:3;stroke-dasharray:16 12"/>
+<rect x="236" y="34" width="10" height="62" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="241" cy="34" r="30" style="fill:#fff;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><circle cx="241" cy="34" r="30" style="fill:none;stroke:#FF5A3C;stroke-width:8"/>
+<path d="M219 56 L263 12" style="stroke:#FF5A3C;stroke-width:7"/>
+<g transform="translate(222,22) scale(.12)"><g><rect x="14" y="22" width="190" height="78" rx="6" style="fill:#3E7CF5;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M24 50 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10" style="fill:none;stroke:#FFD84D;stroke-width:3"/><path d="M210 100 V46 Q210 34 222 34 H262 Q276 34 284 50 L300 74 V100 Z" style="fill:#F28C28;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M232 44 H260 Q268 44 272 52 L282 70 H232 Z" style="fill:#CDEBFF;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="8" y="96" width="300" height="10" rx="4" style="fill:#3a3a3a;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="50" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="170" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="262" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g></g>
+<rect x="266" y="70" width="52" height="22" rx="4" style="fill:#fff;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><text x="292" y="86" text-anchor="middle" style="font:700 11px TMComic,sans-serif;fill:#0B0B0C">TRUCKS</text>
+<g transform="translate(30,70) scale(0.5)"><rect x="14" y="22" width="190" height="78" rx="6" style="fill:#3E7CF5;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M24 50 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10" style="fill:none;stroke:#FFD84D;stroke-width:3"/><path d="M210 100 V46 Q210 34 222 34 H262 Q276 34 284 50 L300 74 V100 Z" style="fill:#F28C28;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M232 44 H260 Q268 44 272 52 L282 70 H232 Z" style="fill:#CDEBFF;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="8" y="96" width="300" height="10" rx="4" style="fill:#3a3a3a;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="50" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="170" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="262" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g>
+<path d="M196 112 l18 -6 M198 126 l20 2" style="stroke:#0B0B0C;stroke-width:3;stroke-linecap:round"/>
+<path d="M0 152 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#9EC5FF;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#B27A4E;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#B27A4E;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1d1916;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 74 Q81 72 90 74" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 70 Q119 64 127 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M92 120 Q102 119 111 114" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub th"><small>ME · THINKING</small>A truck, on this road, right now? Trucks aren’t allowed here.</div></div>
+  <div class="pbar"><i>1</i>A truck takes a road closed to trucks</div>
+</div><div class="pn lav" data-rv>
+  <div class="ptop"><span class="cap">Two minutes later</span><span class="tg"><i></i>Left lane</span></div>
+  <div class="prop"><svg viewBox="0 0 320 160" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="0" y="80" width="320" height="72" style="fill:#B8BDC6;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M0 116 H320" style="stroke:#fff;stroke-width:3;stroke-dasharray:16 12"/>
+<g transform="translate(110,92) scale(0.52)"><rect x="14" y="22" width="190" height="78" rx="6" style="fill:#3E7CF5;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M24 50 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10" style="fill:none;stroke:#FFD84D;stroke-width:3"/><path d="M210 100 V46 Q210 34 222 34 H262 Q276 34 284 50 L300 74 V100 Z" style="fill:#F28C28;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M232 44 H260 Q268 44 272 52 L282 70 H232 Z" style="fill:#CDEBFF;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="8" y="96" width="300" height="10" rx="4" style="fill:#3a3a3a;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="50" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="170" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="262" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g>
+<rect x="8" y="10" width="124" height="62" rx="6" style="fill:#FFF3A3;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="70" y="34" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#0B0B0C">CHALLAN</text>
+<path d="M22 46 H118 M22 58 H92" style="stroke:#0B0B0C;stroke-width:3;stroke-linecap:round"/>
+<rect x="76" y="88" width="34" height="16" rx="3" style="fill:#fff;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M82 96 H104" style="stroke:#FF5A3C;stroke-width:6"/>
+<text x="232" y="48" text-anchor="middle" style="font:700 28px TMComic,sans-serif;fill:#FF5A3C">TWEET!</text>
+<path d="M0 152 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C8AE78;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#9C6540;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#9C6540;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 75 Q81 73 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 73 127 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M91 119 L109 119" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M50 70 Q48 30 100 26 Q152 30 150 70 Z" style="fill:#B89A5E;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M44 72 Q100 58 156 72 Q100 80 44 72 Z" style="fill:#3a2e1c;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="100" cy="46" r="8" style="fill:#FFD84D;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M140 156 L168 176" style="stroke:#0B0B0C;stroke-width:3"/></g></svg><div class="bub"><small>TRAFFIC POLICE</small>No entry for trucks here. Pull over. Challan.</div></div>
+  <div class="pbar"><i>2</i>Stopped in the left lane, fined</div>
+</div><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">Half an hour later</span><span class="tg"><i></i>Same road</span></div>
+  <div class="prop"><svg viewBox="0 0 320 160" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="0" y="62" width="320" height="90" style="fill:#B8BDC6;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M0 108 H320" style="stroke:#fff;stroke-width:3;stroke-dasharray:16 12"/>
+<g transform="translate(186,94) scale(0.42)"><rect x="14" y="22" width="190" height="78" rx="6" style="fill:#3E7CF5;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M24 50 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10" style="fill:none;stroke:#FFD84D;stroke-width:3"/><path d="M210 100 V46 Q210 34 222 34 H262 Q276 34 284 50 L300 74 V100 Z" style="fill:#F28C28;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M232 44 H260 Q268 44 272 52 L282 70 H232 Z" style="fill:#CDEBFF;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="8" y="96" width="300" height="10" rx="4" style="fill:#3a3a3a;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="50" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="170" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="262" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g>
+<g transform="translate(8,62) scale(0.62)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#fff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g><g transform="translate(64,64) scale(0.62)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#E1FF4A;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g><g transform="translate(120,62) scale(0.62)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#b8c4ff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g>
+<g transform="translate(14,106) scale(0.62)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#FFB4A2;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g><g transform="translate(72,108) scale(0.62)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#fff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g><g transform="translate(128,104) scale(0.62)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#9EC5FF;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g>
+<path d="M176 74 Q186 64 198 74" style="fill:none;stroke:#0B0B0C;stroke-width:3"/>
+<rect x="196" y="8" width="118" height="44" rx="6" style="fill:#FFF3A3;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="255" y="37" text-anchor="middle" style="font:700 17px TMComic,sans-serif;fill:#0B0B0C">BEEP BEEP</text>
+<path d="M0 152 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#9EC5FF;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#B27A4E;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#B27A4E;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1d1916;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M72 76 Q82 72 90 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 68 Q118 72 128 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M88 122 Q100 113 112 122" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M146 60 Q152 70 146 76 Q140 70 146 60 Z" style="fill:#8fd3ff;stroke:#0B0B0C;stroke-width:2"/></g></svg><div class="bub"><small>ME</small>One lane gone on the busiest road. Everyone’s late, me too.</div></div>
+  <div class="pbar"><i>3</i>Everyone behind him pays too</div>
+</div></div></div>
+    <div class="cols3" data-rv style="margin-top:72px">
+      <div class="beat"><div class="k">What I saw</div><h3>A truck on a road closed to trucks</h3><p>It was rush hour on a road full of office traffic. The police stopped the truck where it was, in the left lane, and wrote the driver a challan.</p></div>
+      <div class="beat"><div class="k">Who paid for it</div><h3>The driver, and everyone behind him</h3><p>The driver lost money and time. The rest of us lost a lane, so cars, bikes and buses squeezed into what was left. One wrong turn slowed down the whole road.</p></div>
+      <div class="beat"><div class="k">The question it left me with</div><h3>Why did he take that road?</h3><p>Most likely his navigation app sent him there, because it routes a truck like a car. Google Maps has no truck mode in India. So I designed one, to fix the route before the driver ever turns in.</p></div>
+    </div>
+    <div class="ripple" data-rv>
+      <div class="k">How one wrong route reaches every commuter</div>
+      <div class="flowchips"><span>A car route for a truck</span><i>→</i><span>Truck enters a closed road</span><i>→</i><span>Police stop it in the left lane</span><i>→</i><span>A lane lost at rush hour</span><i>→</i><span>A jam for everyone behind</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec cream" id="drivers" style="padding:100px 0">
+  <div class="wrap">
+    <div class="head2" data-rv>
+      <h2 class="h">Three drivers, <span class="g">three bad days.</span></h2>
+      <div><p class="lede">Before designing anything, I wrote out how a normal trip goes wrong for three drivers. Each panel is a pain point from step 3, and each comes back at the end, solved.</p>
+      <div class="disclaim">ⓘ Story panels built on the personas in step 2. The bridge, tolls and fuel numbers are sample data; the Pimpri-Chinchwad hours follow a reported police order.</div></div>
+    </div>
+    <div class="act" data-rv><b>ACT I</b><span>THE CAR ROUTE</span></div>
+    <div class="strip"><div class="shd" data-rv><svg viewBox="0 0 200 212" width="54" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="120" y="176" width="26" height="20" rx="3" style="fill:#B8945A;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="88" y="124" width="24" height="28" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M52 86 Q46 32 100 30 Q156 32 148 86 Q146 62 128 56 Q100 64 72 56 Q54 62 52 86 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 70 Q62 50 76 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><path d="M140 70 Q138 50 124 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 75 Q81 73 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 73 127 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M91 119 L109 119" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div><b>Ramesh Patil, 46</b><span>12-wheeler · Bhiwandi → Chakan MIDC</span></div><em>“The Thane bridge”</em></div><div class="pgrid"><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">2:30 PM</span><span class="tg"><i></i>Bhiwandi godown</span></div>
+  <div class="prop"><svg viewBox="0 0 320 150" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="20" y="96" width="280" height="40" rx="6" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="64" y="122" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#0B0B0C">GODOWN</text><text x="256" y="122" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#0B0B0C">DOCK 7</text>
+<rect x="118" y="2" width="84" height="150" rx="14" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="126" y="14" width="68" height="126" rx="8" style="fill:#f1f3f4"/>
+<path d="M138 30 C170 50 150 80 178 120" style="fill:none;stroke:#1a73e8;stroke-width:7;stroke-linecap:round"/>
+<circle cx="138" cy="30" r="5" style="fill:#fff;stroke:#0B0B0C;stroke-width:2.5"/><circle cx="178" cy="120" r="6" style="fill:#ea4335;stroke:#0B0B0C;stroke-width:2"/>
+<rect x="130" y="62" width="58" height="20" rx="6" style="fill:#fff;stroke:#0B0B0C;stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/><text x="159" y="77" text-anchor="middle" style="font:700 11px TMComic,sans-serif;fill:#0B0B0C">2 h 42</text>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="120" y="176" width="26" height="20" rx="3" style="fill:#B8945A;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="88" y="124" width="24" height="28" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M52 86 Q46 32 100 30 Q156 32 148 86 Q146 62 128 56 Q100 64 72 56 Q54 62 52 86 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 70 Q62 50 76 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><path d="M140 70 Q138 50 124 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub"><small>RAMESH</small>Maps says 2 h 42. Chakan by five, easy.</div></div>
+  <div class="pbar"><i>1</i>Leaves with a car’s route</div>
+</div><div class="pn lav" data-rv>
+  <div class="ptop"><span class="cap">2:55 PM</span><span class="tg"><i></i>Thane</span></div>
+  <div class="prop"><svg viewBox="0 0 320 170" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="0" y="10" width="320" height="30" style="fill:#B8BDC6;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M0 24 H320" style="stroke:#0B0B0C;stroke-width:2;stroke-dasharray:6 6"/>
+<rect x="6" y="40" width="22" height="122" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="292" y="40" width="22" height="122" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="128" y="44" width="64" height="30" rx="4" style="fill:#FFD84D;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><text x="160" y="65" text-anchor="middle" style="font:700 17px TMComic,sans-serif;fill:#0B0B0C">4.2 m</text>
+<g transform="translate(60,42) scale(.62)">
+<rect x="14" y="-6" width="190" height="106" rx="6" style="fill:#3E7CF5;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="109" y="58" text-anchor="middle" style="font:700 18px TMComic,sans-serif;fill:#fff">4.5 m</text>
+<path d="M210 100 V46 Q210 34 222 34 H262 Q276 34 284 50 L300 74 V100 Z" style="fill:#F28C28;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="8" y="96" width="300" height="10" rx="4" style="fill:#3a3a3a;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="50" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="170" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="262" cy="112" r="15" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+</g>
+<path d="M54 30 L84 50 M84 30 L54 50" style="stroke:#FF5A3C;stroke-width:7;stroke-linecap:round"/><path d="M40 22 l-12 -8 M44 46 l-14 6 M100 20 l10 -10" style="stroke:#0B0B0C;stroke-width:3;stroke-linecap:round"/>
+<path d="M0 164 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="120" y="176" width="26" height="20" rx="3" style="fill:#B8945A;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="88" y="124" width="24" height="28" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M52 86 Q46 32 100 30 Q156 32 148 86 Q146 62 128 56 Q100 64 72 56 Q54 62 52 86 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 70 Q62 50 76 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><path d="M140 70 Q138 50 124 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M72 68 Q81 62 90 66" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 66 Q119 62 128 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="7" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="7" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="121" rx="7" ry="9" style="fill:#5a2418;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g></svg><div class="bub th"><small>RAMESH · THINKING</small>4.2 metres… my load is 4.5! Maps never said a word.</div></div>
+  <div class="pbar"><i>2</i>A bridge his truck can’t pass</div>
+</div><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">3:25 PM</span><span class="tg"><i></i>Still in Thane</span></div>
+  <div class="prop"><svg viewBox="0 0 320 150" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M160 6 L184 38 L226 16 L222 56 L270 54 L240 84 L286 108 L232 112 L246 146 L196 124 L166 150 L144 120 L96 140 L104 106 L46 110 L84 82 L36 54 L92 56 L90 18 L132 40 Z" style="fill:#FF5A3C;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="164" y="94" text-anchor="middle" style="font:700 30px TMComic,sans-serif;fill:#fff;stroke:#0B0B0C;stroke-width:1.5">PEEP! PEEP!</text>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="120" y="176" width="26" height="20" rx="3" style="fill:#B8945A;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="88" y="124" width="24" height="28" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M52 86 Q46 32 100 30 Q156 32 148 86 Q146 62 128 56 Q100 64 72 56 Q54 62 52 86 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 70 Q62 50 76 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><path d="M140 70 Q138 50 124 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M72 76 Q82 72 90 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 68 Q118 72 128 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 122 Q100 113 112 122" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M146 60 Q152 70 146 76 Q140 70 146 60 Z" style="fill:#8fd3ff;stroke:#0B0B0C;stroke-width:2"/></g></svg><div class="bub"><small>RAMESH</small>Half an hour to reverse twelve metres through traffic.</div></div>
+  <div class="pbar"><i>3</i>30 minutes lost, and a risky reverse</div>
+</div></div></div><div class="strip"><div class="shd" data-rv><svg viewBox="0 0 200 212" width="54" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#E8E4DA;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M55 92 Q54 152 100 160 Q146 152 145 92 Q140 124 122 128 Q100 134 78 128 Q60 124 55 92 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="118" rx="15" ry="7" style="fill:#C08552"/><path d="M48 82 Q40 22 100 14 Q160 22 152 82 Q140 56 100 58 Q60 56 48 82 Z" style="fill:#E9762B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 46 Q100 24 142 44" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M54 62 Q100 38 148 60" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M100 16 Q90 36 96 58 L104 58 Q110 36 100 16 Z" style="fill:#d65f1a;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M73 75 Q81 73 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 73 127 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M91 119 L109 119" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div><b>Gurpreet Singh, 52</b><span>14-wheeler trailer · Ludhiana → Navi Mumbai, day 3</span></div><em>“The city that closes at four”</em></div><div class="pgrid"><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">4:10 PM</span><span class="tg"><i></i>Khalapur toll</span></div>
+  <div class="prop"><svg viewBox="0 0 320 150" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="20" y="14" width="280" height="22" rx="4" style="fill:#2F6BFF;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="160" y="31" text-anchor="middle" style="font:700 14px TMComic,sans-serif;fill:#fff">TOLL PLAZA · KHALAPUR</text>
+<rect x="34" y="36" width="16" height="108" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="270" y="36" width="16" height="108" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="70" y="62" width="70" height="82" rx="6" style="fill:#F2F2F2;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="82" y="74" width="46" height="30" rx="3" style="fill:#CDEBFF;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="140" y="102" width="150" height="10" rx="5" style="fill:#fff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M156 102 v10 M180 102 v10 M204 102 v10 M228 102 v10 M252 102 v10" style="stroke:#FF5A3C;stroke-width:8"/>
+<rect x="176" y="46" width="104" height="40" rx="6" style="fill:#FFF3A3;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><text x="228" y="74" text-anchor="middle" style="font:700 22px TMComic,sans-serif;fill:#0B0B0C">₹1,635</text>
+<path d="M0 146 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#E8E4DA;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M55 92 Q54 152 100 160 Q146 152 145 92 Q140 124 122 128 Q100 134 78 128 Q60 124 55 92 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="118" rx="15" ry="7" style="fill:#C08552"/><path d="M48 82 Q40 22 100 14 Q160 22 152 82 Q140 56 100 58 Q60 56 48 82 Z" style="fill:#E9762B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 46 Q100 24 142 44" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M54 62 Q100 38 148 60" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M100 16 Q90 36 96 58 L104 58 Q110 36 100 16 Z" style="fill:#d65f1a;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M72 76 Q82 72 90 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 68 Q118 72 128 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 122 Q100 113 112 122" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M146 60 Q152 70 146 76 Q140 70 146 60 Z" style="fill:#8fd3ff;stroke:#0B0B0C;stroke-width:2"/></g></svg><div class="bub"><small>GURPREET</small>₹1,635 here? Seth gave me ₹2,000 for all the tolls.</div></div>
+  <div class="pbar"><i>1</i>The toll money runs out</div>
+</div><div class="pn lav" data-rv>
+  <div class="ptop"><span class="cap">5:40 PM</span><span class="tg"><i></i>Pimpri-Chinchwad</span></div>
+  <div class="prop"><svg viewBox="0 0 320 160" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="154" y="70" width="12" height="90" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="80" cy="66" r="50" style="fill:#FF5A3C;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="46" y="58" width="68" height="16" rx="4" style="fill:#fff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="140" y="14" width="178" height="84" rx="8" style="fill:#fff;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="229" y="45" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#0B0B0C">HEAVY VEHICLES</text>
+<text x="229" y="72" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#d93025">NO ENTRY 4–10 PM</text>
+<path d="M0 158 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#E8E4DA;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M55 92 Q54 152 100 160 Q146 152 145 92 Q140 124 122 128 Q100 134 78 128 Q60 124 55 92 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="118" rx="15" ry="7" style="fill:#C08552"/><path d="M48 82 Q40 22 100 14 Q160 22 152 82 Q140 56 100 58 Q60 56 48 82 Z" style="fill:#E9762B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 46 Q100 24 142 44" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M54 62 Q100 38 148 60" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M100 16 Q90 36 96 58 L104 58 Q110 36 100 16 Z" style="fill:#d65f1a;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M72 68 Q81 62 90 66" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 66 Q119 62 128 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="7" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="7" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="121" rx="7" ry="9" style="fill:#5a2418;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g></svg><div class="bub"><small>GURPREET</small>No trucks till ten? Nobody told me.</div></div>
+  <div class="pbar"><i>2</i>A city closed to trucks</div>
+</div><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">5:50 PM</span><span class="tg"><i></i>City edge</span></div>
+  <div class="prop"><svg viewBox="0 0 320 150" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<circle cx="110" cy="76" r="62" style="fill:#fff;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M110 76 V34 M110 76 L146 92" style="stroke:#0B0B0C;stroke-width:6;stroke-linecap:round"/><circle cx="110" cy="76" r="6" style="fill:#0B0B0C"/>
+<path d="M110 22 v8 M164 76 h-8 M110 130 v-8 M56 76 h8" style="stroke:#0B0B0C;stroke-width:4"/>
+<rect x="184" y="50" width="134" height="50" rx="8" style="fill:#FFF3A3;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><text x="251" y="82" text-anchor="middle" style="font:700 17px TMComic,sans-serif;fill:#0B0B0C">wait till 10 PM</text>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#E8E4DA;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M55 92 Q54 152 100 160 Q146 152 145 92 Q140 124 122 128 Q100 134 78 128 Q60 124 55 92 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="118" rx="15" ry="7" style="fill:#C08552"/><path d="M48 82 Q40 22 100 14 Q160 22 152 82 Q140 56 100 58 Q60 56 48 82 Z" style="fill:#E9762B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 46 Q100 24 142 44" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M54 62 Q100 38 148 60" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M100 16 Q90 36 96 58 L104 58 Q110 36 100 16 Z" style="fill:#d65f1a;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M73 75 Q81 73 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 73 127 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M91 119 L109 119" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub"><small>GURPREET · VOICE NOTE</small>Seth ji, I’ll reach after ten. We lose the unloading slot.</div></div>
+  <div class="pbar"><i>3</i>Four hours lost, slot missed</div>
+</div></div></div><div class="strip"><div class="shd" data-rv><svg viewBox="0 0 200 212" width="54" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#7FC8A9;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1a1614;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 75 Q81 73 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 73 127 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M91 119 L109 119" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div><b>Arjun Kumar, 27</b><span>6-wheeler · Pune-area factory runs, nights</span></div><em>“The shortcut”</em></div><div class="pgrid"><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">11:20 PM</span><span class="tg"><i></i>Expressway ghat</span></div>
+  <div class="prop"><svg viewBox="0 0 320 150" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<path d="M60 130 A100 100 0 0 1 260 130 Z" style="fill:#fff;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M60 130 A100 100 0 0 1 82 68 L112 90 A60 60 0 0 0 100 130 Z" style="fill:#FF5A3C;opacity:.9"/>
+<text x="76" y="122" style="font:700 22px TMComic,sans-serif;fill:#0B0B0C">E</text><text x="230" y="122" style="font:700 22px TMComic,sans-serif;fill:#0B0B0C">F</text>
+<path d="M160 128 L96 92" style="stroke:#0B0B0C;stroke-width:6;stroke-linecap:round"/><circle cx="160" cy="128" r="10" style="fill:#0B0B0C"/>
+<rect x="212" y="10" width="98" height="40" rx="6" style="fill:#FFF3A3;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><text x="261" y="37" text-anchor="middle" style="font:700 20px TMComic,sans-serif;fill:#0B0B0C">15%</text>
+<text x="40" y="32" style="font:700 15px TMComic,sans-serif;fill:#0B0B0C">FULL LOAD · GHAT</text>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#7FC8A9;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1a1614;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 74 Q81 72 90 74" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 70 Q119 64 127 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M92 120 Q102 119 111 114" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub th"><small>ARJUN · THINKING</small>15% diesel, full load. Will I make the next pump?</div></div>
+  <div class="pbar"><i>1</i>A range he can’t judge</div>
+</div><div class="pn lav" data-rv>
+  <div class="ptop"><span class="cap">11:45 PM</span><span class="tg"><i></i>Khandala</span></div>
+  <div class="prop"><svg viewBox="0 0 320 150" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<g transform="translate(8,70)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#b8c4ff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="70" y="20" width="8" height="8" style="fill:#FF5A3C"/></g><g transform="translate(108,70)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#fff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="70" y="20" width="8" height="8" style="fill:#FF5A3C"/></g><g transform="translate(208,70)"><path d="M0 40 V22 Q0 14 8 14 L18 0 H56 L68 14 Q78 14 78 22 V40 Z" style="fill:#E1FF4A;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="18" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="60" cy="42" r="9" style="fill:#1f1f1f;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><rect x="70" y="20" width="8" height="8" style="fill:#FF5A3C"/></g>
+<path d="M160 6 L196 62 H124 Z" style="fill:#FFD84D;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><text x="160" y="54" text-anchor="middle" style="font:700 30px TMComic,sans-serif;fill:#0B0B0C">!</text>
+<path d="M0 134 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#7FC8A9;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1a1614;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M72 76 Q82 72 90 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 68 Q118 72 128 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M88 122 Q100 113 112 122" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M146 60 Q152 70 146 76 Q140 70 146 60 Z" style="fill:#8fd3ff;stroke:#0B0B0C;stroke-width:2"/></g></svg><div class="bub"><small>ARJUN</small>Accident ahead. Maps says: shortcut through Lonavala town.</div></div>
+  <div class="pbar"><i>2</i>A car’s shortcut</div>
+</div><div class="pn cr" data-rv>
+  <div class="ptop"><span class="cap">12:05 AM</span><span class="tg"><i></i>Lonavala town</span></div>
+  <div class="prop"><svg viewBox="0 0 320 160" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+<rect x="154" y="70" width="12" height="90" style="fill:#9aa0a6;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="80" cy="66" r="50" style="fill:#FF5A3C;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="46" y="58" width="68" height="16" rx="4" style="fill:#fff;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="140" y="14" width="178" height="84" rx="8" style="fill:#fff;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<text x="229" y="45" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#0B0B0C">NO HEAVY</text>
+<text x="229" y="72" text-anchor="middle" style="font:700 15px TMComic,sans-serif;fill:#d93025">VEHICLES IN TOWN</text>
+<path d="M0 158 H320" style="stroke:#0B0B0C;stroke-width:3"/>
+</svg></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#7FC8A9;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1a1614;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M72 68 Q81 62 90 66" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 66 Q119 62 128 68" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="7" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="7" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><ellipse cx="100" cy="121" rx="7" ry="9" style="fill:#5a2418;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/></g></svg><div class="bub"><small>ARJUN</small>Trucks aren’t allowed here! Now I turn back, at night.</div></div>
+  <div class="pbar"><i>3</i>Fine risk and more lost time</div>
+</div></div></div>
+  </div>
+</section>
+
+<!-- 04 CLARIFY -->
+<section class="sec" id="clarify">
+  <div class="wrap">
+    <div class="snum"><b>1</b>Step 1 of 7 · Clarify</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Clarify <span class="g">before solving.</span></h2>
+      <p class="lede">“Google Maps for truck drivers” could mean five different products. I pinned down which product, which country, which trucks, and what success looks like.</p>
+    </div>
+    <div class="pointers" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Fewer wrong turns, fines and delays for the truck driver.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>Many drivers are not tech-first, speak a regional language and use a basic Android phone on a stand.</li><li><span class="tag t-warn">To verify</span>Data on low bridges, weight limits and no-entry hours can be collected or licensed.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>What I saw</span><i>→</i><span>4 clarifying questions</span><i>→</i><span>Check what exists</span><i>→</i><span>Set scope</span><i>→</i><span>Problem statement</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>A problem statement and a clear in/out scope.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>A Truck mode inside Google Maps, not a new app. For medium and heavy goods trucks on long routes in India.</p></div>
+    </div>
+
+    <div class="sub-h">Questions I asked</div>
+    <div class="grid4" data-rv>
+      <div class="qa"><div class="q">Q1</div><h3>New mode or new app?</h3><p>A mode inside Maps. Drivers already open Maps for traffic. A new app is a new habit to build.</p></div>
+      <div class="qa"><div class="q">Q2</div><h3>Which country?</h3><p>India. Truck rules are set city by city, by time of day, and change often.</p></div>
+      <div class="qa"><div class="q">Q3</div><h3>Which vehicles?</h3><p>Medium and heavy goods trucks on long routes. Mini trucks mostly fit car routes.</p></div>
+      <div class="qa"><div class="q">Q4</div><h3>Is there data?</h3><p>Open question. If restriction data doesn't exist, collecting it is the first thing to build.</p></div>
+    </div>
+
+    <div class="facts" data-rv>
+      <h3>What I checked, instead of assuming</h3>
+      <ol>
+        <li><b>The consumer app has no truck mode.</b>In India, Maps routes for cars, two-wheelers, transit and walking. Google has built India-first modes before: two-wheeler mode launched in India in 2017. <a href="https://www.business-standard.com/article/news-ians/google-maps-introduces-two-wheeler-mode-in-india-117120500507_1.html" target="_blank" rel="noopener">Business Standard</a></li>
+        <li><b>Google's truck routing exists, for businesses.</b>In August 2026 Google made Large Vehicle Routing generally available through its Maps Platform APIs, in the US. It handles height, weight, axles and hazardous goods. So the routing tech exists. What's missing is the driver-facing experience and India's data. <a href="https://www.freightwaves.com/news/google-maps-just-launched-truck-aware-routing-that-knows-about-low-bridges-and-weight-limits-here-is-what-it-means-and-what-it-does-not" target="_blank" rel="noopener">FreightWaves</a></li>
+        <li><b>Truck rules change by city and by hour.</b>Pimpri-Chinchwad extended its heavy-vehicle ban to 8 AM–12 PM and 4–10 PM. Pune has also imposed temporary and monsoon bans on heavy vehicles. A static map can't keep up. <a href="https://www.freepressjournal.in/pune/traffic-relief-or-industrial-roadblock-pimpri-chinchwads-extended-heavy-vehicle-ban-sparks-mixed-reactions" target="_blank" rel="noopener">Free Press Journal</a></li>
+      </ol>
+    </div>
+
+    <div class="scope" data-rv>
+      <div><div class="sub-h" style="margin:0">In scope</div><ul>
+        <li><span class="tag t-ok">In</span>Truck profile and truck-legal routing</li>
+        <li><span class="tag t-ok">In</span>Trip check: tolls, diesel, breaks, entry times</li>
+        <li><span class="tag t-ok">In</span>Voice in regional languages, big arrow mode</li>
+        <li><span class="tag t-ok">In</span>Truck-legal alerts and road reports</li></ul></div>
+      <div><div class="sub-h" style="margin:0">Out of scope</div><ul>
+        <li><span class="tag t-grey">Out</span>Fleet tracking and owner dashboards (fleet management)</li>
+        <li><span class="tag t-grey">Out</span>Truck vs train vs ship comparison (freight planning)</li>
+        <li><span class="tag t-grey">Out</span>Load booking, payments, documents</li></ul></div>
+    </div>
+    <div class="ps" data-rv><div class="k">Problem statement</div><p>Long-haul truck drivers in India navigate with a car route. It sends them onto roads their truck can't take or isn't allowed on, and that costs fines, diesel and hours.</p></div>
+  </div>
+</section>
+
+<!-- 05 USERS -->
+<section class="sec" id="users" style="background:#ecece8">
+  <div class="wrap">
+    <div class="snum"><b>2</b>Step 2 of 7 · Users</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Four users listed. <span class="g">One chosen.</span></h2>
+      <p class="lede">My first draft listed four users and chose none. Designing for everyone meant designing for no one, so I picked the person in the driver's seat who is hardest to serve.</p>
+    </div>
+    <div class="pointers" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Pick one user whose needs set the design.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>A design that works for a middle-aged, non-tech driver also works for a young tech-savvy one. The reverse isn't true.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>List users</span><i>→</i><span>Group by the job they do</span><i>→</i><span>Who is in the cab?</span><i>→</i><span>Pick the hardest to serve</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>One primary user, one later user, one served for free, one moved out, and the commuters who benefit without using it. Three driver personas built on published research.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>Design for the long-haul driver, 35 to 55. The fleet owner comes in a later phase.</p></div>
+    </div>
+    <div class="ucards" data-rv>
+      <div class="ucard focus"><div class="l">A · Driver</div><h3>Long-haul driver, 35–55</h3><p>Regional language, basic Android on a stand, drives the truck and pays for mistakes with time and fines.</p><span class="tag t-blue" style="align-self:flex-start">Focus</span></div>
+      <div class="ucard"><div class="l">B · Owner</div><h3>Fleet owner</h3><p>Wants on-time delivery and no fines. Knows the truck's exact size, so he can fill in the profile.</p><span class="tag t-warn" style="align-self:flex-start">Later phase</span></div>
+      <div class="ucard"><div class="l">C · Driver</div><h3>Young tech-savvy driver</h3><p>Same job as A. Whatever is clear for A is clear for him.</p><span class="tag t-ok" style="align-self:flex-start">Served by A's design</span></div>
+      <div class="ucard"><div class="l">D · Business</div><h3>Import-export company</h3><p>Compares truck, train and ship by price and time. That's freight planning, before a driver is involved.</p><span class="tag t-grey" style="align-self:flex-start">Different product</span></div>
+    </div>
+    <div class="alsohit" data-rv><div class="l">E · Also affected, but not who I design for</div><h3>Everyone stuck behind a stopped truck</h3><p>Office commuters in cars, on bikes and in buses, and ambulances on the same road. They will never open Truck mode, but every truck kept off a closed road is one less lane blocked at rush hour.</p><span class="tag t-ok">Benefits for free</span></div>
+    <div class="sub-h" style="margin-top:56px">What research says about truck drivers in India</div>
+    <div class="stats4" data-rv>
+      <div class="stt"><b>~12 h</b><p>at the wheel a day, covering about 417 km.</p><div class="so">SaveLIFE Foundation, 2020 · 1,217 drivers, 10 cities · <a href="https://www.autocarpro.in/news-national/most-truck-drivers-in-india-are-sleep-deprived-compromise-road-safety-savelifeshardhitting-report-55710" target="_blank" rel="noopener">source</a></div><div class="sp"></div><div class="im">Breaks and diesel belong in the trip check</div></div>
+      <div class="stt"><b>93%</b><p>work as employees. Only about 6% drive a truck they own.</p><div class="so">SaveLIFE Foundation, 2020 · <a href="https://www.autocarpro.in/news-national/most-truck-drivers-in-india-are-sleep-deprived-compromise-road-safety-savelifeshardhitting-report-55710" target="_blank" rel="noopener">source</a></div><div class="sp"></div><div class="im">The owner, who knows the truck, can fill in its profile</div></div>
+      <div class="stt"><b>~50%</b><p>keep driving even when they feel tired or sleepy.</p><div class="so">SaveLIFE Foundation, 2020 · <a href="https://www.autocarpro.in/news-national/most-truck-drivers-in-india-are-sleep-deprived-compromise-road-safety-savelifeshardhitting-report-55710" target="_blank" rel="noopener">source</a></div><div class="sp"></div><div class="im">Less to read on screen: big arrow mode, break reminders</div></div>
+      <div class="stt"><b>55%</b><p>of long-haul drivers use a phone while driving, mostly to talk.</p><div class="so">IATSS Research, 2022 · 490 drivers · <a href="https://doaj.org/article/6b5a99459ed6429a8c96ecf8c9f4f64d" target="_blank" rel="noopener">source</a></div><div class="sp"></div><div class="im">Voice first, in his language, with short prompts</div></div>
+    </div>
+    <div class="sub-h" style="margin-top:56px">The drivers I'm designing for</div>
+    <div class="pcards"><article class="pc" data-rv>
+  <div class="photo pc-ramesh"><div class="ph-av"><svg viewBox="0 0 200 212" width="150" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="120" y="176" width="26" height="20" rx="3" style="fill:#B8945A;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="88" y="124" width="24" height="28" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M52 86 Q46 32 100 30 Q156 32 148 86 Q146 62 128 56 Q100 64 72 56 Q54 62 52 86 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 70 Q62 50 76 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><path d="M140 70 Q138 50 124 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg></div><img src="assets/personas/ramesh.jpg" alt="Ramesh Patil" onerror="this.remove()"></div>
+  <div class="pcb">
+    <span class="ptag">User A · primary</span>
+    <h3>Ramesh Patil, 46</h3><p class="role">Truck driver for a Bhiwandi transporter · 18 years driving</p>
+    <blockquote>“Tell me before I turn, not after I’m stuck.”</blockquote>
+    <dl><div><dt>Truck</dt><dd>12-wheeler, about 4.5 m tall loaded, 25 t</dd></div><div><dt>Route</dt><dd>Bhiwandi godowns → Chakan, Talegaon, Ranjangaon MIDC</dd></div><div><dt>A day</dt><dd>About 11 hours, 400+ km</dd></div><div><dt>Phone</dt><dd>₹9,000 Android on a dashboard stand</dd></div><div><dt>Languages</dt><dd>Marathi, Hindi. Reads a little English</dd></div><div><dt>Money</dt><dd>Owner gives a cash advance; FASTag for tolls</dd></div></dl>
+    <div class="gp"><div><h4>Wants</h4><ul><li>Reach the unloading slot on time</li><li>Finish the trip without a fine or a scratch</li></ul></div><div><h4>Struggles with</h4><ul><li>Maps doesn’t know how tall his truck is</li><li>Learns new restrictions from fines and other drivers</li><li>Owner calls five times a trip asking “where are you?”</li></ul></div></div>
+    <p class="fix"><b>Truck mode for him</b>Truck profile and legal routing: the bridge never comes up.</p>
+  </div>
+</article><article class="pc" data-rv>
+  <div class="photo pc-gurpreet"><div class="ph-av"><svg viewBox="0 0 200 212" width="150" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#E8E4DA;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M55 92 Q54 152 100 160 Q146 152 145 92 Q140 124 122 128 Q100 134 78 128 Q60 124 55 92 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="118" rx="15" ry="7" style="fill:#C08552"/><path d="M48 82 Q40 22 100 14 Q160 22 152 82 Q140 56 100 58 Q60 56 48 82 Z" style="fill:#E9762B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 46 Q100 24 142 44" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M54 62 Q100 38 148 60" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M100 16 Q90 36 96 58 L104 58 Q110 36 100 16 Z" style="fill:#d65f1a;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg></div><img src="assets/personas/gurpreet.jpg" alt="Gurpreet Singh" onerror="this.remove()"></div>
+  <div class="pcb">
+    <span class="ptag">User A</span>
+    <h3>Gurpreet Singh, 52</h3><p class="role">Long-haul trailer driver · 26 years driving</p>
+    <blockquote>“In Punjab I know every road. Here I don’t know the rules.”</blockquote>
+    <dl><div><dt>Truck</dt><dd>14-wheeler trailer, 40 t</dd></div><div><dt>Route</dt><dd>Ludhiana → JNPT port, Navi Mumbai. 1,400 km, 3–4 days</dd></div><div><dt>A day</dt><dd>12+ hours, sleeps in the cab</dd></div><div><dt>Phone</dt><dd>Android, speaks WhatsApp voice notes, rarely types</dd></div><div><dt>Languages</dt><dd>Punjabi, Hindi</dd></div><div><dt>Money</dt><dd>Fixed trip advance for tolls, diesel and food</dd></div></dl>
+    <div class="gp"><div><h4>Wants</h4><ul><li>Know the whole trip’s cost and stops before leaving</li><li>Avoid fines in cities he doesn’t know</li></ul></div><div><h4>Struggles with</h4><ul><li>Every city has its own truck hours</li><li>Tolls cost more than the advance</li><li>Hard to find safe parking for a trailer at night</li></ul></div></div>
+    <p class="fix"><b>Truck mode for him</b>Trip check: tolls, diesel and entry hours, decided at the start.</p>
+  </div>
+</article><article class="pc" data-rv>
+  <div class="photo pc-arjun"><div class="ph-av"><svg viewBox="0 0 200 212" width="150" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#7FC8A9;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1a1614;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg></div><img src="assets/personas/arjun.jpg" alt="Arjun Kumar" onerror="this.remove()"></div>
+  <div class="pcb">
+    <span class="ptag">User C · same design</span>
+    <h3>Arjun Kumar, 27</h3><p class="role">Medium-truck driver, night shifts · 4 years driving</p>
+    <blockquote>“Maps is fast. For cars.”</blockquote>
+    <dl><div><dt>Truck</dt><dd>6-wheeler, 16 t</dd></div><div><dt>Route</dt><dd>Pune-area factories and warehouses</dd></div><div><dt>A day</dt><dd>Night shifts, several short trips</dd></div><div><dt>Phone</dt><dd>Newer Android, uses Maps for everything</dd></div><div><dt>Languages</dt><dd>Hindi, some English</dd></div><div><dt>Money</dt><dd>Paid per trip, so detours cost him</dd></div></dl>
+    <div class="gp"><div><h4>Wants</h4><ul><li>More trips a week</li><li>No detours, no lanes he can’t use</li></ul></div><div><h4>Struggles with</h4><ul><li>Maps shortcuts send him into lanes trucks can’t use</li><li>Diesel range changes with the load</li><li>Tired after long nights, misses turns</li></ul></div></div>
+    <p class="fix"><b>Truck mode for him</b>Legal alerts and arrow mode: fewer screens, no illegal shortcuts.</p>
+  </div>
+</article></div>
+    <p class="small muted" style="margin-top:14px">Personas are built from the research above and my own assumptions. Next step: replace names, photos and quotes with what 3–5 real drivers tell me.</p>
+  </div>
+</section>
+
+<!-- 06 PAIN POINTS -->
+<section class="sec" id="pains">
+  <div class="wrap">
+    <div class="snum"><b>3</b>Step 3 of 7 · Pain points</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Every pain point, <span class="g">rewritten as a driver's question.</span></h2>
+      <p class="lede">A complaint like “maps are hard to use” doesn't tell you what to design. A question does: it tells you what the screen must answer, and when.</p>
+    </div>
+    <div class="pointers" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Turn complaints into specific questions the product can answer.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>These questions come from my reasoning and desk research, not from driver interviews yet.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>First-draft pains</span><i>→</i><span>Rewrite vague ones as questions</span><i>→</i><span>Place on the trip timeline</span><i>→</i><span>Mark truck-only vs shared with cars</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>Six driver questions, placed before, during and at the end of a trip. Five are truck-only.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>“Hard to navigate digital maps” became “Which road can my truck actually take?” Owner tracking moved out: it's the owner's pain, not the driver's.</p></div>
+    </div>
+    <div class="journey" data-rv>
+      <div class="jcol"><div class="jh">Before the trip <span>Planning</span></div>
+        <div class="qcard"><p>“Which road can my truck actually take? Is there a low bridge or no-entry zone ahead?”</p><div class="row"><span class="tag t-blue">Truck only</span></div></div>
+        <div class="qcard"><p>“How much will tolls cost for the whole trip?”</p><div class="row"><span class="tag t-blue">Truck only</span><span class="tag t-grey">Toll depends on axles</span></div></div>
+        <div class="qcard"><p>“Where is the next fuel stop, and will I reach it?”</p><div class="row"><span class="tag t-blue">Truck only</span><span class="tag t-grey">Range changes with load</span></div></div>
+      </div>
+      <div class="jcol"><div class="jh">On the road <span>Driving</span></div>
+        <div class="qcard"><p>“I can't watch the screen while driving. How do I know when to turn?”</p><div class="row"><span class="tag t-grey">Also cars</span></div></div>
+        <div class="qcard"><p>“There's a jam ahead. Which other road can a truck legally use?”</p><div class="row"><span class="tag t-blue">Truck only</span><span class="tag t-grey">The legal part</span></div></div>
+      </div>
+      <div class="jcol"><div class="jh">Arriving <span>City entry</span></div>
+        <div class="qcard"><p>“Is this city open to trucks right now, or will I be fined?”</p><div class="row"><span class="tag t-blue">Truck only</span></div></div>
+      </div>
+    </div>
+    <table class="vs" data-rv>
+      <tr><th style="width:42%">First draft</th><th>Rewritten</th></tr>
+      <tr><td class="old">Hard to navigate digital maps</td><td>Which road can my truck actually take?</td></tr>
+      <tr><td class="old">Road focus gets disturbed</td><td>I can't watch the screen. How do I know when to turn?</td></tr>
+      <tr><td class="old">Intersection and bridge choices are unclear</td><td>Is there a low bridge or no-entry zone ahead?</td></tr>
+      <tr><td class="old">Toll cost, fuel stops, city rules are unknown</td><td>Split into three questions: tolls, fuel range, city entry right now</td></tr>
+      <tr><td class="old">Owner wants to track trucks and routes</td><td><span class="tag t-grey">Moved out</span> Fleet management, a different product</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 07 INSIGHT -->
+<section class="sec insight" id="insight">
+  <div class="wrap">
+    <div class="snum" style="color:#9db6ff"><b>4</b>Step 4 of 7 · Insight</div>
+    <p class="bigq" data-rv>Truck drivers don't need the fastest route. <span class="g">They need a route their truck can actually take.</span></p>
+    <p class="lede" data-rv>A wrong turn costs a car driver a few minutes. It costs a truck driver a fine, a tank of diesel, or a 12 m truck stuck under a bridge. That difference in cost is what every one of the six questions is really about.</p>
+    <div class="v12" data-rv>
+      <div><div class="k">First insight</div><p>“Truck drivers have no truck mode in Google Maps.”</p><div class="k" style="margin-top:10px">A product gap. True, but it says nothing about the driver.</div></div>
+      <div class="new"><div class="k">Rewritten insight</div><p>“They need a route their truck can actually take. A wrong turn costs fines, fuel or a stuck truck, not just minutes.”</p><div class="k" style="margin-top:10px">A driver need, and it explains all six questions.</div></div>
+    </div>
+    <div class="pointers" style="margin-top:56px" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Find the one idea that explains all six questions.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>The cost of a mistake is much higher for a truck: fines, reversing, missed unloading slots.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>Read the six questions together</span><i>→</i><span>Ask what they share</span><i>→</i><span>Test the sentence on each one</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>One insight and four design principles that every screen is checked against.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>Replace “no truck mode exists” with a driver need. Legal comes before fast, on every screen.</p></div>
+    </div>
+    <div class="principles" data-rv>
+      <div><div class="n">Principle 1</div><h3>Legal before fast</h3><p>Never offer a faster road the truck can't use. Say why the route is slower.</p></div>
+      <div><div class="n">Principle 2</div><h3>Decide before the engine starts</h3><p>Money mistakes are cheapest to fix in the yard: tolls, diesel, entry times.</p></div>
+      <div><div class="n">Principle 3</div><h3>Eyes on the road</h3><p>Voice first, in his language. On screen, one big thing at a time.</p></div>
+      <div><div class="n">Principle 4</div><h3>If unsure, say so</h3><p>Wrong road data is worse than none. Label what isn't verified.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 SOLUTIONS -->
+<section class="sec" id="solutions">
+  <div class="wrap">
+    <div class="snum"><b>5</b>Step 5 of 7 · Solutions</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Set up once. Check before starting. <span class="g">Drive with less screen.</span></h2>
+      <p class="lede">Each feature answers one driver question. Together they make Truck mode: a travel mode next to Drive, not a separate app.</p>
+    </div>
+    <div class="pointers" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Answer each driver question with the smallest feature that does it.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>Google's truck routing can be extended to India with local restriction data, including time-based rules.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>Driver question</span><i>→</i><span>Feature</span><i>→</i><span>Where it lives in Maps</span><i>→</i><span>Prototype</span><i>→</i><span>Check against the 4 principles</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>A working prototype: setup, truck-legal route, trip check, voice, arrow mode, alerts, reports and arrival.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>Put the new value in two places: the truck profile and the trip check. Everything else improves what Maps already does.</p></div>
+    </div>
+
+    <div class="smap" data-rv>
+      <div class="r"><span>Feature</span><span>Driver question it answers</span><span>New or improved</span></div>
+      <div class="r"><b>Truck profile, set once</b><span>“Which road can my truck actually take?” “Is this city open to trucks right now?”</span><span><span class="tag t-blue">New</span></span></div>
+      <div class="r"><b>Trip check before start</b><span>“How much will tolls cost?” “Where's the next fuel stop, will I reach it?”</span><span><span class="tag t-blue">New</span></span></div>
+      <div class="r"><b>Voice in his language, with truck reasons</b><span>“I can't watch the screen. How do I know when to turn?”</span><span><span class="tag t-grey">Improved</span> voice exists</span></div>
+      <div class="r"><b>Big arrow mode</b><span>“I can't watch the screen.”</span><span><span class="tag t-grey">Improved</span> navigation exists</span></div>
+      <div class="r"><b>Truck-legal alerts</b><span>“There's a jam ahead. Which road can a truck legally use?”</span><span><span class="tag t-grey">Improved</span> alerts exist</span></div>
+      <div class="r"><b>Road reports, marked unverified</b><span>Keeps the data honest for the next truck</span><span><span class="tag t-grey">Improved</span> reports exist</span></div>
+    </div>
+
+    <div class="flow" data-rv>
+      <div class="lane-lbl"><span><i></i>Every trip</span><span><i class="y"></i>Only when needed</span></div>
+      <div class="fl">
+        <div class="fn"><div class="bx st"><div class="i">START</div><b>Directions</b><span>From Bhiwandi to Chakan MIDC</span></div></div>
+        <div class="fn"><div class="bx"><div class="i">1</div><b>Truck tab</b><span>Next to Drive. The car route hints at it</span></div></div>
+        <div class="fn"><div class="bx"><div class="i">2</div><b>Truck-legal route</b><span>Shows what it avoids and why</span></div></div>
+        <div class="fn"><div class="bx"><div class="i">3</div><b>Trip check</b><span>Load, diesel, tolls, entry time</span></div></div>
+        <div class="fn"><div class="bx"><div class="i">4</div><b>Navigate</b><span>Voice in Hindi or Marathi, arrow mode</span></div></div>
+        <div class="fn"><div class="bx"><div class="i">5</div><b>Arrive and rate</b><span>“Was this route right for your truck?”</span></div></div>
+      </div>
+      <div class="fl lane2">
+        <div class="fn"></div>
+        <div class="fn"><span class="up"></span><div class="bx"><div class="i">FIRST TIME ONLY</div><b>3-step setup</b><span>Language, truck type, size. Or the owner's code</span></div></div>
+        <div class="fn"></div>
+        <div class="fn"></div>
+        <div class="fn"><span class="up"></span><div class="bx"><div class="i">JAM OR CLOSURE</div><b>Legal way around</b><span>Leaves arrow mode to ask</span></div></div>
+        <div class="fn"><span class="up" style="left:-40px"></span><div class="bx"><div class="i">ANY TIME</div><b>Report a road</b><span>Shown as unverified</span></div></div>
+      </div>
+    </div>
+
+    <div class="comicbox">
+      <div class="act" data-rv><b>ACT II</b><span>THE SAME TRIPS, WITH TRUCK MODE</span></div>
+      <div class="pgrid"><div class="pn lime" data-rv>
+  <div class="ptop"><span class="cap">Same trip</span><span class="tg"><i></i>Truck mode</span></div>
+  <div class="a2"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/08-nav-voice.webp" alt="Navigation with a Hindi voice prompt" loading="lazy"><span class="di"></span></div></div></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#C9A66B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="120" y="176" width="26" height="20" rx="3" style="fill:#B8945A;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><rect x="88" y="124" width="24" height="28" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#A8683F;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M52 86 Q46 32 100 30 Q156 32 148 86 Q146 62 128 56 Q100 64 72 56 Q54 62 52 86 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 70 Q62 50 76 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><path d="M140 70 Q138 50 124 44" style="fill:none;stroke:#9a948e;stroke-width:4;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#2a2522;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub"><small>RAMESH</small>It told me about the Thane bridge before the turn. In my language.</div></div>
+  <div class="pbar"><i>1</i>Truck profile + legal route</div>
+</div><div class="pn lime" data-rv>
+  <div class="ptop"><span class="cap">Same trip</span><span class="tg"><i></i>Truck mode</span></div>
+  <div class="a2"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/07-trip-check.webp" alt="Trip check with tolls and entry times" loading="lazy"><span class="di"></span></div></div></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#E8E4DA;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#C08552;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M55 92 Q54 152 100 160 Q146 152 145 92 Q140 124 122 128 Q100 134 78 128 Q60 124 55 92 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="118" rx="15" ry="7" style="fill:#C08552"/><path d="M48 82 Q40 22 100 14 Q160 22 152 82 Q140 56 100 58 Q60 56 48 82 Z" style="fill:#E9762B;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M60 46 Q100 24 142 44" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M54 62 Q100 38 148 60" style="fill:none;stroke:#0B0B0C;stroke-width:2.5;stroke-linecap:round"/><path d="M100 16 Q90 36 96 58 L104 58 Q110 36 100 16 Z" style="fill:#d65f1a;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M80 109 Q90 101 100 106 Q110 101 120 109 Q110 113 100 110 Q90 113 80 109 Z" style="fill:#4a4541;stroke:#0B0B0C;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub"><small>GURPREET</small>Tolls, diesel and the Pimpri-Chinchwad hours, all before I start the engine.</div></div>
+  <div class="pbar"><i>2</i>Trip check</div>
+</div><div class="pn lime" data-rv>
+  <div class="ptop"><span class="cap">Same trip</span><span class="tg"><i></i>Truck mode</span></div>
+  <div class="a2"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/10-alert.webp" alt="Accident alert with a truck-legal way around" loading="lazy"><span class="di"></span></div></div></div>
+  <div class="say"><svg viewBox="0 0 200 212" width="86" aria-hidden="true" style="display:block;flex:none;overflow:visible"><g><path d="M26 212 Q30 152 100 148 Q170 152 174 212 Z" style="fill:#7FC8A9;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M84 150 Q100 166 116 150" style="fill:none;stroke:#0B0B0C;stroke-width:3"/><rect x="88" y="124" width="24" height="28" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="100" cy="90" rx="46" ry="52" style="fill:#8D5A36;stroke:#0B0B0C;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/><path d="M53 84 Q42 24 108 18 Q166 24 148 84 Q146 54 120 50 Q94 58 70 50 Q56 58 53 84 Z" style="fill:#1a1614;stroke:#0B0B0C;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M66 40 Q96 14 136 30" style="fill:none;stroke:#3b3330;stroke-width:3;stroke-linecap:round"/><circle cx="70" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><circle cx="130" cy="106" r="8" style="fill:#E9767A;opacity:.45"/><path d="M73 76 Q81 71 90 75" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><path d="M110 75 Q119 71 127 76" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/><circle cx="82" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="118" cy="92" r="5.5" style="fill:#0B0B0C"/><circle cx="84" cy="90" r="1.6" style="fill:#fff"/><circle cx="120" cy="90" r="1.6" style="fill:#fff"/><path d="M88 117 Q100 127 112 117" style="fill:none;stroke:#0B0B0C;stroke-width:3.5;stroke-linecap:round"/></g></svg><div class="bub"><small>ARJUN</small>Accident ahead, and it only showed roads my truck is allowed on.</div></div>
+  <div class="pbar"><i>3</i>Legal alerts + arrow mode</div>
+</div></div>
+    </div>
+    <div class="sub-h" style="margin-top:64px">Key screens and the decision behind each</div>
+    <div class="screens">
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/02-car-route.webp" alt="Car route with a tip about the low bridge and Truck mode" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">01 · Directions</div><h3>The car route explains the problem</h3></div>
+        <p class="d"><b>Decision:</b> When a car route crosses a truck restriction, show a tip on it that leads to the new Truck tab.</p>
+        <p class="w">Drivers already open Drive. The moment the car route is wrong is the moment Truck mode is worth learning.</p></div>
+      <div class="scr wide" data-rv><div class="phs three"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/03-setup-language.webp" alt="Setup step 1: choose voice language" loading="lazy"><span class="di"></span></div></div><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/04-setup-type.webp" alt="Setup step 2: choose truck type by picture" loading="lazy"><span class="di"></span></div></div><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/05-setup-size.webp" alt="Setup step 3: check size, filled by the fleet owner" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">02 · One-time setup</div><h3>Three taps, and the owner can do the hard part</h3></div>
+        <p class="d"><b>Decision:</b> Language first, truck type by picture, size pre-filled from the type. The owner's code fills it all, and the driver only checks. Load and fuel are not asked here.</p>
+        <p class="w">Most drivers don't know their truck's exact height, but they know what they drive. The owner knows the rest. Truck size is fixed; load and fuel change every trip, so they belong in the trip check.</p></div>
+      <div class="scr wide" data-rv><div class="phs two"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/06-truck-route.webp" alt="Truck-legal route" loading="lazy"><span class="di"></span></div></div><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/14-why.webp" alt="Why not the car route explanation" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">03 · Truck-legal route</div><h3>Explain the slower route</h3></div>
+        <p class="d"><b>Decision:</b> Show what the route avoids as chips, and one tap to see why the car route is wrong for this truck.</p>
+        <p class="w">An unexplained slower route looks like a bug, and drivers switch back to Drive. About an hour and a half more is acceptable when the alternative is a stuck truck and a fine.</p></div>
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/07-trip-check.webp" alt="Trip check before start" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">04 · Trip check</div><h3>Decide before the engine starts</h3></div>
+        <p class="d"><b>Decision:</b> One screen between Start and driving: legal checks, departure time, load, diesel sized to the tank, tolls, breaks, unverified roads.</p>
+        <p class="w">Leaving at 10:30 PM instead of 2:30 PM opens the shorter road through Pimpri-Chinchwad. The check shows that, live.</p></div>
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/08-nav-voice.webp" alt="Navigation with a Hindi voice prompt" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">05 · Navigation</div><h3>Voice says the reason</h3></div>
+        <p class="d"><b>Decision:</b> Short prompts in Hindi or Marathi that include the truck reason: <span class="dev">“ठाणे का नीचा पुल आपके ट्रक के लिए नहीं है।”</span> (“The low bridge in Thane isn't for your truck.”)</p>
+        <p class="w">When the route differs from the road a driver knows, a reason earns trust. Without it, he takes his usual turn.</p></div>
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/09-arrow.webp" alt="Big arrow mode" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">06 · Arrow mode</div><h3>One arrow, one number, one road</h3></div>
+        <p class="d"><b>Decision:</b> A dark screen with a huge arrow, the distance, the road name and the prompt in his language. No map.</p>
+        <p class="w">Readable at a glance on a small phone on a stand, at night or in sun. The next diesel stop and ETA sit at the bottom.</p></div>
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/10-alert.webp" alt="Accident alert with a truck-legal alternative" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">07 · Alert</div><h3>Only legal ways around</h3></div>
+        <p class="d"><b>Decision:</b> Alternatives are filtered for this truck, and the card says what it hides, like the shortcut through Lonavala town. Alerts that need a choice leave arrow mode.</p>
+        <p class="w">A car shortcut during a jam is the low-bridge mistake again, under time pressure.</p></div>
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/12-report-done.webp" alt="Report confirmation marking the road unverified" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">08 · Report</div><h3>Reports start as unverified</h3></div>
+        <p class="d"><b>Decision:</b> A report warns other trucks as “unverified”. It doesn't change routes until it is confirmed.</p>
+        <p class="w">One wrong report could send hundreds of trucks the long way, or worse, the wrong way.</p></div>
+      <div class="scr" data-rv><div class="phs"><div class="ip"><div class="ipd"><span class="hw l a"></span><span class="hw l v1"></span><span class="hw l v2"></span><span class="hw r s"></span><span class="hw r c"></span><img src="assets/screens/13-arrive.webp" alt="Arrival summary with route rating" loading="lazy"><span class="di"></span></div></div></div>
+        <div><div class="n">09 · Arrival</div><h3>Measure at the gate</h3></div>
+        <p class="d"><b>Decision:</b> Show the trip result and ask one question: “Was this route right for your truck?”</p>
+        <p class="w">It feeds the main metric directly. A “No” opens the report list, which goes to verification, not straight into routes.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 PROTOTYPE -->
+<section class="sec proto" id="prototype">
+  <div class="wrap">
+    <div class="head2" data-rv>
+      <h2 class="h">Try it. <span class="g">Bhiwandi to Chakan MIDC.</span></h2>
+      <p class="lede">Click through the phone, or jump to any step in the list. Press “Next turn” to drive. Switch the departure to 10:30 PM or change the diesel level on the trip check and watch the route change. Voice plays where your browser supports Hindi and Marathi.</p>
+    </div>
+    <div class="pframe" data-rv>
+      <div class="tb"><i></i><i></i><i></i><span style="margin-left:8px">Truck mode · working prototype</span><a href="prototype/index.html" target="_blank" rel="noopener">Open full screen ↗</a></div>
+      <iframe src="prototype/index.html#embed" title="Truck mode working prototype" loading="lazy" allow="autoplay"></iframe>
+    </div>
+    <p class="small muted" style="margin-top:14px">Map, roads, tolls and timings are sample data for the concept. The Google Maps style is recreated for context; no Google logos or assets are used.</p>
+  </div>
+</section>
+
+<!-- 10 PRIORITIES -->
+<section class="sec" id="priorities">
+  <div class="wrap">
+    <div class="snum"><b>6</b>Step 6 of 7 · Priorities</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Rank by what's new and costly, <span class="g">not by how many pains it touches.</span></h2>
+      <p class="lede">My first draft ranked voice guidance first because it solved three pain points. But Maps already has voice guidance. The new, truck-specific idea was the journey-start check, so it moves to the top.</p>
+    </div>
+    <div class="pointers" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Choose what to build first.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>Restriction data is the hardest dependency. Every legal promise depends on it.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>List features</span><i>→</i><span>Score on 4 questions</span><i>→</i><span>Sort into Now, Next, Not now</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>A three-step release plan, and a clear list of what I'm not building.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>Build the truck profile and the trip check first. They're new, truck-specific, and prevent the costly mistakes.</p></div>
+    </div>
+    <div style="overflow-x:auto" data-rv>
+    <table class="score">
+      <tr><th>Feature</th><th>Truck-specific?</th><th>Prevents a costly mistake?</th><th>Already in Maps?</th><th>Effort and data</th><th>Call</th></tr>
+      <tr><td>Truck profile + legal routing</td><td class="yes">Yes</td><td class="yes">Yes: fines, stuck trucks</td><td class="no">No</td><td>High: restriction data</td><td><span class="tag t-blue">Now</span></td></tr>
+      <tr><td>Trip check</td><td class="yes">Yes</td><td class="yes">Yes: tolls, diesel, entry</td><td class="no">No</td><td>Medium</td><td><span class="tag t-blue">Now</span></td></tr>
+      <tr><td>Voice in regional languages, truck wording</td><td class="part">Partly</td><td class="part">Partly</td><td class="part">Voice exists</td><td>Low to medium</td><td><span class="tag t-ok">Next</span></td></tr>
+      <tr><td>Big arrow mode</td><td class="no">No</td><td class="part">Partly</td><td class="no">No</td><td>Low</td><td><span class="tag t-ok">Next</span></td></tr>
+      <tr><td>Truck-legal alerts</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">Car alerts exist</td><td>Medium</td><td><span class="tag t-ok">Next</span></td></tr>
+      <tr><td>Road reports, unverified</td><td class="yes">Yes</td><td class="part">Indirectly</td><td class="part">Car reports exist</td><td>Medium: moderation</td><td><span class="tag t-ok">Next</span></td></tr>
+      <tr><td>Owner tracking, fleet dashboard</td><td class="no">Owner's need</td><td class="no">—</td><td class="no">—</td><td>Different product</td><td><span class="tag t-grey">Not now</span></td></tr>
+      <tr><td>Truck vs train vs ship</td><td class="no">Planner's need</td><td class="no">—</td><td class="no">—</td><td>Different product</td><td><span class="tag t-grey">Not now</span></td></tr>
+    </table></div>
+    <div class="nnn" data-rv>
+      <div class="now"><div class="k">Now</div><h3>The real truck mode</h3><ul><li>→ Truck profile with owner code</li><li>→ Truck-legal routing: height, weight, time-based entry</li><li>→ Trip check: tolls, diesel, breaks, unverified roads</li></ul></div>
+      <div class="next"><div class="k">Next</div><h3>Drive with less screen</h3><ul><li>→ Voice in regional languages, with truck reasons</li><li>→ Big arrow mode</li><li>→ Truck-legal alerts</li><li>→ Road reports with verification</li></ul></div>
+      <div class="not"><div class="k">Not now</div><h3>Different products</h3><ul><li>— Owner tracking and fleet dashboards</li><li>— Truck vs train vs ship comparison</li></ul></div>
+    </div>
+    <div class="was" data-rv>
+      <div><div class="k">First draft's order</div><p>1. Voice commands · 2. Arrow navigation · 3. AI journey check</p></div>
+      <div class="arr" style="font-size:22px;color:var(--g)">→</div>
+      <div><div class="k">Now</div><p><b style="font-weight:500">1. Truck profile + trip check</b> · 2. Regional voice and arrow mode · 3. Legal alerts and reports</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 MEASURES -->
+<section class="sec" id="measures" style="background:#ecece8">
+  <div class="wrap">
+    <div class="snum"><b>7</b>Step 7 of 7 · Measures and trade-offs</div>
+    <div class="head2" data-rv>
+      <h2 class="h">Measure mistakes avoided, <span class="g">not minutes saved.</span></h2>
+      <p class="lede">If Truck mode works, trucks stop making the mistakes car routing causes. That's the number to watch, with guardrails so routes don't get absurdly long.</p>
+    </div>
+    <div class="pointers" data-rv>
+      <div class="pt"><div class="pk">Goal</div><p>Know whether Truck mode prevents costly mistakes without making trips much worse.</p></div>
+      <div class="pt"><div class="pk">Assumptions</div><ul><li><span class="tag t-warn">To verify</span>At launch, reroutes and driver reports are a fair stand-in for wrong turns and violations.</li></ul></div>
+      <div class="pt"><div class="pk">Flow</div><div class="flowchips"><span>Main metric</span><i>→</i><span>Supporting metrics</span><i>→</i><span>Guardrails</span><i>→</i><span>Trade-offs I accept</span></div></div>
+      <div class="pt"><div class="pk">Output</div><p>One main metric, four supporting metrics, two guardrails, five trade-offs with a decision each.</p></div>
+      <div class="pt dec"><div class="pk">Decision made</div><p>The main metric is mistake-free trips. Time saved is not a goal, only a guardrail.</p></div>
+    </div>
+    <div class="north" data-rv>
+      <div><div class="k">Main metric</div><p>Share of truck trips completed with no wrong-turn reroute and no restricted-road violation.</p></div>
+      <div class="gauge"><b>How it's measured</b>Reroute events during navigation, plus “No” answers and violation reports at arrival.</div>
+    </div>
+    <div class="mgrid" data-rv>
+      <div class="m"><div class="k">Supporting</div><p>Trips started with a truck profile</p><small>Is Truck mode being used, or do drivers stay in Drive?</small></div>
+      <div class="m"><div class="k">Supporting</div><p>Profile setup completion</p><small>Where do drivers drop off in the 3 steps? How many use the owner's code?</small></div>
+      <div class="m"><div class="k">Supporting</div><p>Trip time vs estimate</p><small>Truck ETAs have to be honest, or drivers stop trusting the route.</small></div>
+      <div class="m"><div class="k">Supporting</div><p>“Was this route right?” yes rate</p><small>A direct answer from the driver, per route and per city.</small></div>
+    </div>
+    <div class="guard" data-rv>
+      <div class="m"><div class="k">Guardrail</div><p>Truck routes must not become much longer than needed</p><small>Watch the extra time over the car route, per city. A big jump means data is over-restricting.</small></div>
+      <div class="m"><div class="k">Guardrail</div><p>No trucks sent onto roads wrongly marked legal</p><small>Count violation reports on routed roads. This is the failure that destroys trust.</small></div>
+    </div>
+    <div class="mgrid" data-rv style="grid-template-columns:1fr;margin-top:14px"><div class="m"><div class="k">Long-term side effect</div><p>Trucks stopped by police on restricted roads, per city</p><small>Fewer stops means fewer lanes blocked for everyone else at rush hour. Needs challan data from city traffic police, so it's a later signal, not a launch metric.</small></div></div>
+    <div class="sub-h" style="margin-top:56px">Trade-offs</div>
+    <div class="tos" data-rv>
+      <div class="to"><div class="ten">Setup effort <em>vs</em> accuracy</div><div class="dec"><b>Decision:</b> Pre-fill size from the truck type. Let the owner fill it with a code. The driver checks once.</div><div class="where">In the prototype: setup steps 2 and 3</div></div>
+      <div class="to"><div class="ten">Data coverage <em>vs</em> data quality</div><div class="dec"><b>Decision:</b> Show unverified roads as unverified. One report warns, it doesn't reroute. Route to the verified gate.</div><div class="where">In the prototype: trip check, report, arrival</div></div>
+      <div class="to"><div class="ten">Legal <em>vs</em> fast</div><div class="dec"><b>Decision:</b> Always legal. Explain the extra time, so the driver doesn't switch back to Drive.</div><div class="where">In the prototype: “Why not the car route?”</div></div>
+      <div class="to"><div class="ten">Arrow mode <em>vs</em> awareness</div><div class="dec"><b>Decision:</b> Arrow mode hides the map. Anything that needs a choice brings the map back.</div><div class="where">In the prototype: accident alert</div></div>
+      <div class="to" style="grid-column:1/-1"><div class="ten">Driver privacy <em>vs</em> owner's needs</div><div class="dec"><b>Decision:</b> No tracking in this version. If owners get tracking later, the driver sees on screen when he is being tracked.</div><div class="where">Not in the prototype: later phase</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 REFLECTION -->
+<section class="sec" id="reflection">
+  <div class="wrap">
+    <div class="eyebrow">Reflection</div>
+    <div class="head2" data-rv>
+      <h2 class="h">The biggest change wasn't a feature. <span class="g">It was the insight.</span></h2>
+      <p class="lede">Most of my first draft's features survived. What changed was the reasoning around them: who they're for, why they matter, and in what order.</p>
+    </div>
+    <table class="vs" data-rv>
+      <tr><th style="width:20%">Step</th><th style="width:38%">First draft</th><th>This case study</th></tr>
+      <tr><td>Insight</td><td class="old">No truck mode exists</td><td>They need a route their truck can actually take</td></tr>
+      <tr><td>User</td><td class="old">Four users, none chosen</td><td>The long-haul driver, 35 to 55. Owner later</td></tr>
+      <tr><td>Pain points</td><td class="old">“Hard to navigate digital maps”</td><td>Six questions the driver asks, placed on the trip</td></tr>
+      <tr><td>Priorities</td><td class="old">Voice first, because it solves three pains</td><td>Truck profile and trip check first, because they're new and prevent costly mistakes</td></tr>
+      <tr><td>Scope</td><td class="old">Tracking and freight comparison included</td><td>Moved out as different products</td></tr>
+    </table>
+    <div class="learn" data-rv>
+      <div><div class="n">01</div><h3>An insight is about the user</h3><p>“No truck mode exists” was true and useless. An insight should tell you what to design, and for whom.</p></div>
+      <div><div class="n">02</div><h3>New beats many</h3><p>A feature that touches three pain points isn't the priority if the product already does it. What's new and what's costly come first.</p></div>
+      <div><div class="n">03</div><h3>Building forces decisions</h3><p>The prototype made me decide things the written draft skipped: where load and fuel belong, what arrow mode does when an alert needs a choice, and how to show data I'm not sure of.</p></div>
+    </div>
+    <div class="honest" data-rv>
+      <div class="a"><h3>Still an assumption</h3><ul>
+        <li>• No driver or fleet-owner interviews yet. The three personas rest on published surveys.</li>
+        <li>• Restriction data, tolls and the Thane bridge in the prototype are sample data.</li>
+        <li>• That drivers are mostly non-tech and prefer regional languages is unverified.</li>
+        <li>• No review yet of truck navigation and fleet apps already used in India.</li></ul></div>
+      <div class="b"><h3>Next steps</h3><ul>
+        <li>→ Talk to 3–5 truck drivers and owners at a transport nagar or dhaba.</li>
+        <li>→ Review truck navigation and fleet apps drivers use today.</li>
+        <li>→ Find sources for restriction data: traffic police orders, city notifications.</li>
+        <li>→ Test setup and arrow mode on a basic Android phone with real drivers.</li></ul></div>
+    </div>
+    <div class="src">
+      <b style="font-weight:500;color:var(--ink)">Sources</b>
+      <ol>
+        <li><a href="https://www.freightwaves.com/news/google-maps-just-launched-truck-aware-routing-that-knows-about-low-bridges-and-weight-limits-here-is-what-it-means-and-what-it-does-not" target="_blank" rel="noopener">FreightWaves: Google Maps truck-aware routing, what it means and what it does not (2026)</a></li>
+        <li><a href="https://www.autoevolution.com/news/google-announces-large-vehicle-routing-hinting-at-truck-navigation-in-google-maps-274322.html" target="_blank" rel="noopener">autoevolution: Google announces Large Vehicle Routing</a></li>
+        <li><a href="https://www.autocarpro.in/news-national/most-truck-drivers-in-india-are-sleep-deprived-compromise-road-safety-savelifeshardhitting-report-55710" target="_blank" rel="noopener">Autocar Professional: SaveLIFE Foundation report on the status of truck drivers in India (2020)</a></li>
+        <li><a href="https://doaj.org/article/6b5a99459ed6429a8c96ecf8c9f4f64d" target="_blank" rel="noopener">IATSS Research: Phone use among long-haul truck drivers in India (2022)</a></li>
+        <li><a href="https://www.business-standard.com/article/news-ians/google-maps-introduces-two-wheeler-mode-in-india-117120500507_1.html" target="_blank" rel="noopener">Business Standard: Google Maps introduces two-wheeler mode in India (2017)</a></li>
+        <li><a href="https://blog.google/intl/en-in/products/explore-communicate/six-ways-were-enabling-more-efficient-and-sustainable-journeys-on-google-maps-in-india-powered-by-ai-and-local-partners/" target="_blank" rel="noopener">Google India blog: India-first features in Google Maps (flyovers, narrow roads)</a></li>
+        <li><a href="https://www.freepressjournal.in/pune/traffic-relief-or-industrial-roadblock-pimpri-chinchwads-extended-heavy-vehicle-ban-sparks-mixed-reactions" target="_blank" rel="noopener">Free Press Journal: Pimpri-Chinchwad extends heavy-vehicle ban hours</a></li>
+        <li><a href="https://www.thebridgechronicle.com/news/pune-citywide-24-hour-ban-on-heavy-vehicles-to-prevent-accidents-and-congestion" target="_blank" rel="noopener">The Bridge Chronicle: Pune citywide 24-hour ban on heavy vehicles</a></li>
+        <li><a href="https://www.thebridgechronicle.com/amp/story/pune/pune-heavy-vehicle-entry-ban-during-monsoon-traffic-restrictions-agn97" target="_blank" rel="noopener">The Bridge Chronicle: Pune bans entry of heavy vehicles during monsoon (2026)</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+</main>
+<footer style="padding-left:240px" id="ft"><div class="wrap"><span>Truck mode for Google Maps · Personal concept by Raj Warudkar · Not affiliated with Google</span><a href="../" class="lnk" style="font-size:13.5px">Back to portfolio</a></div></footer>
+
+<script>
+(function(){
+  if(innerWidth<1100)document.getElementById('ft').style.paddingLeft='0';
+  addEventListener('resize',()=>{document.getElementById('ft').style.paddingLeft=innerWidth<1100?'0':'240px'});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('[data-rv]').forEach(el=>io.observe(el));
+  const links=[...document.querySelectorAll('#toc a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+  function spy(){let cur=0;const y=innerHeight*.35;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<y)cur=i});links.forEach((a,i)=>a.classList.toggle('on',i===cur))}
+  addEventListener('scroll',spy,{passive:true});spy();
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.mbar');if(!b)return;var last=window.scrollY,tick=false;
+function upd(){var y=Math.max(0,window.scrollY),d=y-last;
+if(y<80||d<-6)b.classList.remove('hide');else if(d>6)b.classList.add('hide');
+if(Math.abs(d)>6)last=y;tick=false}
+window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+window.addEventListener('hashchange',function(){b.classList.add('hide')});})();
+</script>
+</body>
+</html>

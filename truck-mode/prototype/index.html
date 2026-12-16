@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truck mode for Google Maps · Concept prototype · Raj Warudkar</title>
+<meta name="claude:search" content="A clickable phone prototype of a truck navigation mode in a maps app: truck setup, a route that avoids low bridges and no-entry hours, a trip check with tolls and diesel, voice prompts in Hindi and Marathi, a big arrow mode, accident alerts and road reports. A guided step list beside the phone lets visitors jump to any stage.">
+<style>
+@font-face{font-family:'Google Sans';font-weight:400;font-display:swap;src:url(assets/google-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Google Sans';font-weight:500;font-display:swap;src:url(assets/google-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Google Sans';font-weight:700;font-display:swap;src:url(assets/google-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Google Sans Deva';font-weight:400;font-display:swap;src:url(assets/google-sans-devanagari-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Google Sans Deva';font-weight:500;font-display:swap;src:url(assets/google-sans-devanagari-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Google Sans Deva';font-weight:600;font-display:swap;src:url(assets/google-sans-devanagari-600-normal.woff2) format('woff2')}
+:root{
+  --blue:#1a73e8;--blue-d:#185abc;--fab:#0b57d0;--sel:#d3e3fd;--sel-t:#041e49;
+  --green:#188038;--nav:#137333;--nav-d:#0d5d29;--t1:#1f1f1f;--t2:#5f6368;--t3:#80868b;
+  --line:#e0e3e7;--amber:#b06000;--amber-bg:#fef7e0;--red:#d93025;--red-bg:#fce8e6;--ok-bg:#e6f4ea;
+  --sh1:0 1px 2px rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15);
+  --sh2:0 1px 3px rgba(60,64,67,.3),0 4px 8px 3px rgba(60,64,67,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Google Sans','Google Sans Deva',system-ui,-apple-system,'Segoe UI',sans-serif;background:#f4f4f2;color:var(--t1);
+  display:flex;align-items:center;justify-content:center;gap:56px;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.dev{font-family:'Google Sans Deva','Google Sans',sans-serif}
+.ic{display:block;flex:none}
+
+/* ---------- phone ---------- */
+#stage{position:relative;flex:none}
+.phone{position:absolute;left:4px;top:0;width:427px;height:886px;border-radius:72px;background:#0b0b0c;padding:17px;transform-origin:0 0;
+  box-shadow:inset 0 0 0 2.5px #4a4a4e,inset 0 0 0 3.5px #1b1b1d,inset 0 0 0 6px #050505,0 0 0 1px #2a2a2d,0 50px 90px -40px rgba(0,0,0,.55),0 20px 40px -20px rgba(0,0,0,.25)}
+.hw{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#1f1f21,#56565b 45%,#2a2a2d);z-index:-1}
+.hw.l{left:-3px}.hw.r{right:-3px;background:linear-gradient(270deg,#1f1f21,#56565b 45%,#2a2a2d)}
+.hw.cc{background:linear-gradient(270deg,#151517,#3a3a3e);width:3.5px}
+.island{position:absolute;top:28px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:19px;background:#000;z-index:70;pointer-events:none}
+.island:after{content:"";position:absolute;right:22px;top:12px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#1b2433,#05070a 70%)}
+.screen{position:relative;width:393px;height:852px;border-radius:55px;overflow:hidden;background:#eef0f1;isolation:isolate}
+#status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:4px 0 0;font:600 17px/1 -apple-system,'SF Pro Text','Inter',system-ui,sans-serif;letter-spacing:-.3px;z-index:55;pointer-events:none;color:#000}
+#status>span{width:142px;display:flex;justify-content:center;align-items:center}
+#status.light{color:#fff}
+#status .r{gap:7px}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;will-change:transform}
+#ov{position:absolute;inset:0;z-index:10;pointer-events:none}
+#ov>*{pointer-events:auto}
+#ov>.pulse{pointer-events:none}
+.full{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;animation:slideUp .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.home-ind{position:absolute;bottom:8px;left:50%;width:139px;height:5px;margin-left:-69.5px;border-radius:3px;background:#000;z-index:56;pointer-events:none}
+.home-ind.light{background:#fff}
+
+/* ---------- common ---------- */
+.fab{position:absolute;width:56px;height:56px;border-radius:16px;background:#fff;box-shadow:var(--sh2);display:grid;place-items:center;color:#444746}
+.fab.sm{width:40px;height:40px;border-radius:50%}
+.fab.go{background:var(--fab);color:#fff}
+.pill{height:40px;padding:0 18px;border-radius:20px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;white-space:nowrap}
+.pill.fill{background:var(--fab);color:#fff}
+.pill.out{border:1px solid #c4c7c5;color:var(--fab)}
+.pill.ton{background:var(--sel);color:var(--sel-t)}
+.chip{height:32px;padding:0 12px;border-radius:8px;background:#fff;box-shadow:var(--sh1);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#3c4043;white-space:nowrap;flex:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.12);animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+.handle{width:32px;height:4px;border-radius:2px;background:#c4c7c5;margin:10px auto 6px}
+.toast{position:absolute;left:16px;right:16px;bottom:130px;background:#303134;color:#e8eaed;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.4;z-index:50;box-shadow:var(--sh2);animation:pop .25s}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);animation:fadeIn .2s}
+.sim{position:absolute;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;border:1.5px dashed #9aa0a6;background:rgba(255,255,255,.92);font-size:12.5px;font-weight:500;color:#3c4043;letter-spacing:.1px}
+.sim:hover{border-color:var(--blue);color:var(--blue)}
+.simg{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.simg .sim{position:static;white-space:nowrap}
+.muted{color:var(--t2)}
+.row{display:flex;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;font-size:12.5px;font-weight:500;flex:none}
+.b-ok{background:var(--ok-bg);color:#137333}
+.b-warn{background:var(--amber-bg);color:var(--amber)}
+.b-red{background:var(--red-bg);color:#b3261e}
+.b-grey{background:#f1f3f4;color:#3c4043}
+
+/* ---------- home ---------- */
+.search{position:absolute;top:60px;left:12px;right:12px;height:52px;border-radius:28px;background:#fff;box-shadow:var(--sh2);display:flex;align-items:center;padding:0 8px 0 18px;gap:14px}
+.search .q{flex:1;font-size:16px;color:var(--t2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:#7b4fa0;color:#fff;font-size:14px;font-weight:500;display:grid;place-items:center}
+.chips{position:absolute;top:122px;left:0;right:0;display:flex;gap:8px;padding:2px 12px 6px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.bnav{position:absolute;bottom:0;left:0;right:0;height:86px;background:#fff;display:flex;justify-content:space-around;padding:12px 0 0;border-top:1px solid #eee}
+.bnav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#444746;width:90px}
+.bnav .ind{width:64px;height:32px;border-radius:16px;display:grid;place-items:center}
+.bnav .on .ind{background:var(--sel)}
+.peek{position:absolute;left:0;right:0;bottom:86px;height:84px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -1px 6px rgba(0,0,0,.1);padding:0 20px}
+.peek h3{font-size:16px;font-weight:500;margin-top:4px}
+.coach{position:absolute;background:#1f1f1f;color:#fff;font-size:13px;line-height:1.35;padding:10px 12px;border-radius:10px;box-shadow:var(--sh2);animation:pop .3s}
+.coach:after{content:"";position:absolute;width:10px;height:10px;background:#1f1f1f;transform:rotate(45deg)}
+.coach.dn:after{bottom:-5px;right:24px}
+.coach.up:after{top:-5px;left:40px}
+.coach.rt:after{right:-5px;top:calc(50% - 5px)}
+.pulse{position:absolute;border-radius:18px;box-shadow:0 0 0 0 rgba(26,115,232,.55);animation:pulse 1.8s infinite;pointer-events:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,115,232,.5)}70%{box-shadow:0 0 0 12px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
+
+/* ---------- directions ---------- */
+.dtop{position:absolute;top:0;left:0;right:0;background:#fff;padding:56px 12px 10px;box-shadow:0 1px 4px rgba(0,0,0,.12);animation:fadeIn .25s}
+.dtop .fields{display:flex;gap:6px;align-items:center}
+.dtop .col{flex:1;display:flex;flex-direction:column;gap:8px}
+.inp{height:44px;border:1px solid #c4c7c5;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:15px;gap:10px;white-space:nowrap;overflow:hidden}
+.dots{display:flex;flex-direction:column;align-items:center;gap:3px;width:24px}
+.dots i{width:3px;height:3px;border-radius:50%;background:#9aa0a6;display:block}
+.modes{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.modes::-webkit-scrollbar{display:none}
+.mode{height:32px;padding:0 12px;border-radius:16px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:#444746;flex:none;position:relative}
+.mode.on{background:var(--sel);color:var(--sel-t)}
+.new{font-size:10px;font-weight:700;background:var(--blue);color:#fff;padding:2px 5px;border-radius:4px;letter-spacing:.3px}
+.rsheet{padding:0 20px 20px}
+.big-time{font-size:24px;font-weight:400;color:var(--green)}
+.big-time b{font-weight:500}
+.rsheet .sub{font-size:14px;color:var(--t2);margin-top:2px}
+.btns{display:flex;gap:8px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+.tip{margin-top:14px;background:#e8f0fe;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;color:#174ea6;display:flex;gap:10px}
+.tip a{font-weight:500;text-decoration:underline;cursor:pointer}
+.prof{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;font-size:13.5px}
+.prof .t{flex:1;line-height:1.35}
+.prof .t b{font-weight:500;display:block;font-size:14px}
+.why{margin-top:10px;font-size:13px;color:var(--t2);line-height:1.45}
+.why summary{cursor:pointer;color:var(--blue);font-weight:500;list-style:none;display:flex;align-items:center;gap:4px}
+.why summary::-webkit-details-marker{display:none}
+
+/* ---------- full screens ---------- */
+.bar{height:56px;margin-top:52px;display:flex;align-items:center;gap:6px;padding:0 8px;flex:none}
+.bar h2{font-size:20px;font-weight:400;flex:1}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#444746}
+.ib:hover{background:#f1f3f4}
+.prog{display:flex;gap:6px;padding:0 20px 6px;flex:none}
+.prog i{flex:1;height:4px;border-radius:2px;background:#e3e3e3;display:block}
+.prog i.on{background:var(--blue)}
+.body{flex:1;overflow-y:auto;padding:8px 20px 20px;scrollbar-width:thin}
+.body h1{font-size:26px;font-weight:400;line-height:1.25;margin:10px 0 6px}
+.body .lead{font-size:14.5px;color:var(--t2);line-height:1.5}
+.foot{padding:12px 20px 34px;border-top:1px solid #eee;flex:none;background:#fff}
+.cta{width:100%;height:52px;border-radius:26px;background:var(--fab);color:#fff;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:10px}
+.cta[disabled]{background:#e3e3e3;color:#9aa0a6;cursor:default}
+.lang{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid #747775;flex:none;display:grid;place-items:center}
+.on>.radio{border-color:var(--blue)}
+.on>.radio:after{content:"";width:11px;height:11px;border-radius:50%;background:var(--blue)}
+.lang .n{flex:1}
+.lang .n b{display:block;font-size:19px;font-weight:500}
+.lang .n span{font-size:13px;color:var(--t2)}
+.lang.dis{opacity:.45;cursor:default}
+.code{margin-top:18px;border-radius:12px;background:#f8f9fa;padding:14px;font-size:13.5px;line-height:1.45}
+.code .in{display:flex;gap:8px;margin-top:10px}
+.code input{flex:1;height:44px;border:1px solid #c4c7c5;border-radius:8px;padding:0 12px;font:inherit;font-size:16px;letter-spacing:2px;text-transform:uppercase}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tcard{border:1.5px solid var(--line);border-radius:16px;padding:12px;text-align:left;position:relative;color:#5f6368}
+.tcard.on{border-color:var(--blue);background:#f4f8fe;color:var(--blue)}
+.tcard b{display:block;font-size:15px;font-weight:500;color:var(--t1);margin-top:6px}
+.tcard span{font-size:12.5px;color:var(--t2)}
+.tcard .ck{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--blue);display:grid;place-items:center}
+.field{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0f0f0}
+.field .l{flex:1}
+.field .l b{font-weight:500;font-size:15px;display:block}
+.field .l span{font-size:12.5px;color:var(--t2)}
+.step{display:flex;align-items:center;border:1px solid #c4c7c5;border-radius:24px;height:44px}
+.step button{width:44px;height:44px;display:grid;place-items:center;color:#444746}
+.step output{min-width:58px;text-align:center;font-size:17px;font-weight:500}
+.note{margin-top:16px;display:flex;gap:10px;font-size:13px;color:var(--t2);line-height:1.45;background:#f8f9fa;border-radius:12px;padding:12px}
+.okbanner{margin-top:12px;background:var(--ok-bg);color:#0d652d;border-radius:12px;padding:12px;font-size:13.5px;display:flex;gap:10px;line-height:1.4}
+
+/* trip check */
+.tsum{display:flex;align-items:baseline;gap:10px;margin:6px 0 2px}
+.tsum .t{font-size:28px;color:var(--green)}
+.seg{display:flex;gap:8px;margin:12px 0 4px}
+.seg button{height:36px;padding:0 14px;border-radius:18px;border:1px solid #c4c7c5;font-size:13.5px;font-weight:500;color:#444746}
+.seg button.on{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
+.card{border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+.card .hd{display:flex;align-items:center;gap:12px;padding:14px 14px 10px}
+.card .hd .ti{flex:1}
+.card .hd .ti b{display:block;font-size:15px;font-weight:500}
+.card .hd .ti span{font-size:12.5px;color:var(--t2)}
+.card .it{display:flex;gap:10px;padding:8px 14px;font-size:13.5px;line-height:1.4}
+.card .it:last-child{padding-bottom:14px}
+.card .it .x{flex:1}
+.card .it .x small{display:block;color:var(--t2);font-size:12.5px;margin-top:1px}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.range{width:100%;accent-color:var(--blue);margin:6px 0 2px}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 14px}
+.kv:last-child{padding-bottom:14px}
+
+/* ---------- navigation ---------- */
+.nwrap{position:absolute;top:56px;left:8px;right:8px;animation:fadeIn .25s}
+.nbanner{border-radius:18px;background:var(--nav);color:#fff;box-shadow:var(--sh2);overflow:hidden;position:relative;z-index:2}
+.ntab{display:inline-flex;align-items:center;gap:6px;background:var(--nav-d);color:#fff;font-size:15px;font-weight:500;padding:14px 14px 8px;margin:-8px 0 0 0;border-radius:0 0 14px 14px;box-shadow:var(--sh1);position:relative;z-index:1}
+.lanes{display:flex;justify-content:center;gap:2px;background:var(--nav-d);padding:6px 0}
+.lanes span{width:44px;height:34px;display:grid;place-items:center;opacity:.38;border-right:1px dashed rgba(255,255,255,.35)}
+.lanes span:last-child{border-right:0}
+.lanes span.on{opacity:1}
+.nunder{display:flex;justify-content:space-between;align-items:flex-start;margin-top:10px;padding:0 4px}
+.tpill.st{position:static}
+.nfabs.st{position:static}
+.nbanner .m{display:flex;align-items:center;gap:14px;padding:14px 16px 12px}
+.nbanner .d{font-size:32px;font-weight:500;line-height:1;letter-spacing:-.5px}
+.nbanner .s{font-size:19px;font-weight:500;margin-top:6px;line-height:1.25}
+.nbanner .then{background:rgba(0,0,0,.16);padding:8px 16px;font-size:13.5px;display:flex;gap:8px;align-items:center}
+.nbanner .note{background:none;color:#d7f2df;padding:0;margin:0;font-size:12.5px;gap:6px;align-items:center;border-radius:0}
+.tpill{position:absolute;left:12px;height:30px;padding:0 12px 0 8px;border-radius:15px;background:#fff;box-shadow:var(--sh1);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:#3c4043}
+.speed{position:absolute;left:14px;bottom:136px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.limit{width:54px;height:54px;border-radius:50%;background:#fff;border:5px solid var(--red);display:grid;place-items:center;font-size:20px;font-weight:700;box-shadow:var(--sh1)}
+.cur{background:#fff;border-radius:10px;box-shadow:var(--sh1);padding:4px 8px;text-align:center;font-size:17px;font-weight:500;line-height:1}
+.cur small{display:block;font-size:10px;color:var(--t2);font-weight:400}
+.nfabs{position:absolute;right:12px;display:flex;flex-direction:column;gap:12px}
+.nfab{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:var(--sh2);display:grid;place-items:center;color:#444746;position:relative}
+.nfab.wide{width:auto;border-radius:24px;padding:0 14px 0 10px;display:flex;gap:6px;font-size:13px;font-weight:500;color:var(--nav)}
+.eta{position:absolute;left:0;right:0;bottom:0;height:120px;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -2px 8px rgba(0,0,0,.14);display:flex;align-items:center;padding:0 16px 18px;gap:14px}
+.eta .x{width:44px;height:44px;border-radius:50%;border:1px solid #c4c7c5;display:grid;place-items:center;color:#444746}
+.eta .c{flex:1;text-align:center}
+.eta .c b{font-size:24px;font-weight:500;color:var(--green)}
+.eta .c div{font-size:14px;color:var(--t2);margin-top:2px}
+.voice{position:absolute;left:12px;right:12px;bottom:132px;background:#fff;border-radius:16px;box-shadow:var(--sh2);padding:12px 14px;display:flex;gap:12px;align-items:flex-start;animation:pop .25s}
+.voice .vi{width:36px;height:36px;border-radius:50%;background:#e6f4ea;color:var(--nav);display:grid;place-items:center;flex:none}
+.voice .vt{font-size:16px;line-height:1.45;font-weight:500}
+.voice .ve{font-size:12.5px;color:var(--t2);margin-top:2px;line-height:1.35}
+.alert{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.2);padding:6px 20px 28px;animation:pop .3s}
+.alert .ah{display:flex;gap:12px;align-items:center;margin-top:6px}
+.alert h3{font-size:18px;font-weight:500;line-height:1.3}
+.alert .ab{font-size:13.5px;color:var(--t2)}
+.alt{margin-top:14px;border:1.5px solid var(--blue);border-radius:14px;padding:12px 14px;background:#f4f8fe}
+.alt b{font-size:15px;font-weight:500}
+.alt ul{list-style:none;margin-top:8px;display:grid;gap:6px;font-size:13px;color:#3c4043}
+.alt li{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.ropt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:14px;font-size:12.5px;font-weight:500;text-align:center;line-height:1.25;color:#3c4043}
+.ropt:hover{background:#f1f3f4}
+.ropt .ico{width:56px;height:56px}
+
+/* arrow mode */
+.arrow{position:absolute;inset:0;background:#0d1a12;color:#fff;display:flex;flex-direction:column;animation:fadeIn .25s}
+.arrow .top{margin-top:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+.arrow .tag{font-size:12px;font-weight:500;letter-spacing:1.2px;color:#8fd6a8;text-transform:uppercase}
+.arrow .mapbtn{height:40px;padding:0 14px;border-radius:20px;background:#1f2f25;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#fff}
+.arrow .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px}
+.arrow .dist{font-size:92px;font-weight:500;line-height:1;letter-spacing:-2px;margin-top:6px}
+.arrow .dist small{font-size:40px;letter-spacing:0;margin-left:6px;color:#bfe8cc}
+.arrow .road{font-size:24px;font-weight:500;margin-top:14px;line-height:1.25}
+.arrow .reg{font-size:22px;margin-top:10px;color:#bfe8cc;line-height:1.45}
+.arrow .bot{margin:0 12px 38px;background:#1a2a20;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-size:14px}
+.arrow .bot .e{margin-left:auto;text-align:right}
+.arrow .bot .e b{display:block;font-size:20px;color:#8fd6a8;font-weight:500}
+
+/* arrival */
+.arr .big{width:72px;height:72px;border-radius:50%;background:var(--ok-bg);display:grid;place-items:center;margin:18px 0 8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{font-size:22px;font-weight:500;display:block}
+.stat span{font-size:12.5px;color:var(--t2)}
+.thumbs{display:flex;gap:12px;margin-top:12px}
+.thumbs button{flex:1;height:48px;border-radius:16px;border:1px solid #c4c7c5;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:14px}
+.thumbs button.on{background:var(--sel);border-color:var(--sel);color:var(--sel-t)}
+
+/* ---------- tour panel ---------- */
+#tour{width:372px;flex:none;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+#tour .k{font-size:12px;color:#6b6b66;letter-spacing:.2px}
+#tour h1{font-size:30px;font-weight:500;letter-spacing:-.8px;line-height:1.1;margin:8px 0 10px}
+#tour h1 span{color:#9a9a94}
+#tour p.d{font-size:14px;line-height:1.55;color:#55554f}
+#steps{list-style:none;margin:22px 0 0;border-left:1px solid #d9d9d4;overflow-y:auto;scrollbar-width:thin;flex:1 1 auto;min-height:0}
+#steps li{display:grid;grid-template-columns:30px 1fr;gap:0 4px;padding:8px 10px 8px 16px;cursor:pointer;border-left:2px solid transparent;margin-left:-1px;transition:background .2s}
+#steps li:hover{background:rgba(0,0,0,.035)}
+#steps li .n{font-size:12px;color:#9a9a94;padding-top:2px;font-variant-numeric:tabular-nums}
+#steps li b{font-size:14.5px;font-weight:500;color:#2a2a27}
+#steps li small{grid-column:2;display:none;font-size:12.5px;color:#6b6b66;line-height:1.45;margin-top:3px}
+#steps li.on{border-left-color:#2F6BFF;background:#fff}
+#steps li.on .n,#steps li.on b{color:#2F6BFF}
+#steps li.on small{display:block}
+.tctl{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.tbtn{height:38px;padding:0 14px;border-radius:19px;border:1px solid #cfcfc9;background:#fff;font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:#2a2a27}
+.tbtn.dark{background:#0B0B0C;color:#fff;border-color:#0B0B0C}
+.tbtn[disabled]{opacity:.4;cursor:default}
+.disc{font-size:11.5px;color:#8a8a84;line-height:1.5;margin-top:14px}
+#mini{display:none}
+@font-face{font-family:Geist;font-weight:300 700;font-display:swap;src:url(../assets/geist.woff2) format('woff2')}
+.mbar{display:none}
+.cslink{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:#fff;border:1px solid #cfcfc9;font-size:13.5px;font-weight:500;color:#0B0B0C;text-decoration:none;align-self:flex-start;margin-bottom:20px}
+.cslink:hover{border-color:#2F6BFF;color:#2F6BFF}
+.cslink.mob{display:none}
+.embedded .cslink,.embedded .mbar{display:none!important}
+@media (max-width:900px){
+  body{flex-direction:column;gap:10px;justify-content:flex-start;padding-top:10px}
+  #tour{display:none}
+  .mbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:25;height:56px;align-items:center;justify-content:space-between;padding:0 16px 0 20px;background:rgba(244,244,242,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #dcdcd6;font-family:Geist,system-ui,sans-serif}
+  .mbar b{font-weight:600;letter-spacing:-.3px;font-size:16px;color:#0B0B0C}
+  .mbar a{height:36px;padding:0 14px;border-radius:18px;background:#0B0B0C;color:#fff;font-size:13.5px;font-weight:500;display:flex;align-items:center;text-decoration:none}
+  body:not(.embedded){padding-top:66px}
+  #mini{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#55554f}
+  #mini button{width:34px;height:34px;border-radius:50%;border:1px solid #cfcfc9;background:#fff;display:grid;place-items:center}
+  #mini button[disabled]{opacity:.35}
+  #mini span{min-width:170px;text-align:center;font-weight:500}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="phone" id="phone">
+    <span class="hw l" style="top:152px;height:34px"></span><span class="hw l" style="top:214px;height:64px"></span><span class="hw l" style="top:292px;height:64px"></span>
+    <span class="hw r" style="top:238px;height:104px"></span><span class="hw r cc" style="top:520px;height:46px"></span>
+    <div class="island"></div>
+    <div class="screen" id="screen">
+      <svg id="map" viewBox="0 0 393 852" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="ov"></div>
+      <div id="status"><span id="clock">2:30</span><span class="r">
+        <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx=".8" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx=".8" fill="currentColor"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.1-1.2A10.2 10.2 0 0 0 8 .5 10.2 10.2 0 0 0 .9 3.4L2 4.6c1.6-1.5 3.7-2.4 6-2.4Zm0 3.4c1.4 0 2.7.5 3.6 1.4l1.2-1.2A6.9 6.9 0 0 0 8 3.9 6.9 6.9 0 0 0 3.2 5.8L4.4 7c1-.9 2.2-1.4 3.6-1.4Zm0 3.3c.6 0 1.1.2 1.5.6L8 11.5 6.5 9.5c.4-.4.9-.6 1.5-.6Z" fill="currentColor"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".38"/><rect x="2" y="2" width="16" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2Z" fill="currentColor" opacity=".4"/></svg>
+      </span></div>
+      <div class="home-ind" id="hi"></div>
+    </div>
+  </div>
+</div>
+<div class="mbar"><b>Truck mode</b><a href="../index.html#prototype">← Case study</a></div>
+<div id="mini"><button data-a="back" id="mBack" aria-label="Back">‹</button><span id="miniT"></span><button data-a="next" aria-label="Next step">›</button></div>
+
+<aside id="tour">
+  <a class="cslink" href="../index.html#prototype">← Back to case study</a>
+  <div class="k">Concept prototype · Raj Warudkar</div>
+  <h1>Truck mode<br><span>for Google Maps</span></h1>
+  <p class="d">A route a truck can actually take, for long-haul drivers in India. Click through the phone, or jump to any step. Each step names the driver problem it answers.</p>
+  <ol id="steps"></ol>
+  <div class="tctl">
+    <button class="tbtn" data-a="back" id="tBack">‹ Back</button>
+    <button class="tbtn dark" data-a="simnext" id="tSim">Next turn ›</button>
+    <button class="tbtn" data-a="restart">Restart</button>
+    <button class="tbtn" data-a="sound" id="tSound"></button>
+  </div>
+  <p class="disc">Personal concept, not affiliated with Google. Map, roads, tolls and restrictions are illustrative sample data, loosely based on reported Pune-area heavy-vehicle rules.</p>
+</aside>
+
+<script>
+const ICON={"magnify": "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", "microphone": "M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z", "directions": "M14,14.5V12H10V15H8V11A1,1 0 0,1 9,10H14V7.5L17.5,11M21.71,11.29L12.71,2.29H12.7C12.31,1.9 11.68,1.9 11.29,2.29L2.29,11.29C1.9,11.68 1.9,12.32 2.29,12.71L11.29,21.71C11.68,22.09 12.31,22.1 12.71,21.71L21.71,12.71C22.1,12.32 22.1,11.68 21.71,11.29Z", "crosshairsGps": "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z", "layersOutline": "M12,18.54L19.37,12.8L21,14.07L12,21.07L3,14.07L4.62,12.81L12,18.54M12,16L3,9L12,2L21,9L12,16M12,4.53L6.26,9L12,13.47L17.74,9L12,4.53Z", "arrowLeft": "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z", "swapVertical": "M9,3L5,7H8V14H10V7H13M16,17V10H14V17H11L15,21L19,17H16Z", "dotsVertical": "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z", "gasStation": "M18,10A1,1 0 0,1 17,9A1,1 0 0,1 18,8A1,1 0 0,1 19,9A1,1 0 0,1 18,10M12,10H6V5H12M19.77,7.23L19.78,7.22L16.06,3.5L15,4.56L17.11,6.67C16.17,7 15.5,7.93 15.5,9A2.5,2.5 0 0,0 18,11.5C18.36,11.5 18.69,11.42 19,11.29V18.5A1,1 0 0,1 18,19.5A1,1 0 0,1 17,18.5V14C17,12.89 16.1,12 15,12H14V5C14,3.89 13.1,3 12,3H6C4.89,3 4,3.89 4,5V21H14V13.5H15.5V18.5A2.5,2.5 0 0,0 18,21A2.5,2.5 0 0,0 20.5,18.5V9C20.5,8.31 20.22,7.68 19.77,7.23Z", "silverwareForkKnife": "M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z", "bed": "M19,7H11V14H3V5H1V20H3V17H21V20H23V11A4,4 0 0,0 19,7M7,13A3,3 0 0,0 10,10A3,3 0 0,0 7,7A3,3 0 0,0 4,10A3,3 0 0,0 7,13Z", "cartOutline": "M17,18A2,2 0 0,1 19,20A2,2 0 0,1 17,22C15.89,22 15,21.1 15,20C15,18.89 15.89,18 17,18M1,2H4.27L5.21,4H20A1,1 0 0,1 21,5C21,5.17 20.95,5.34 20.88,5.5L17.3,11.97C16.96,12.58 16.3,13 15.55,13H8.1L7.2,14.63L7.17,14.75A0.25,0.25 0 0,0 7.42,15H19V17H7C5.89,17 5,16.1 5,15C5,14.65 5.09,14.32 5.24,14.04L6.6,11.59L3,4H1V2M7,18A2,2 0 0,1 9,20A2,2 0 0,1 7,22C5.89,22 5,21.1 5,20C5,18.89 5.89,18 7,18M16,11L18.78,6H6.14L8.5,11H16Z", "car": "M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.72,5.42 18.16,5 17.5,5H6.5C5.84,5 5.28,5.42 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z", "motorbike": "M17.42,10L13.41,6H9V8H12.59L14.59,10H6.5C4,10 2,12 2,14.5C2,17 4,19 6.5,19C8.72,19 10.56,17.38 10.92,15.27L13.04,14C13,14.17 13,14.33 13,14.5C13,17 15,19 17.5,19C20,19 22,17 22,14.5C22,12 20,10 17.5,10M8.84,15.26C8.5,16.27 7.58,17 6.47,17C5.09,17 3.97,15.88 3.97,14.5C3.97,13.12 5.09,12 6.47,12C7.59,12 8.5,12.74 8.84,13.75H6V15.25L8.84,15.26M17.47,17C16.09,17 14.97,15.88 14.97,14.5C14.97,13.12 16.09,12 17.47,12A2.5,2.5 0 0,1 19.97,14.5A2.5,2.5 0 0,1 17.47,17Z", "train": "M12,2C8,2 4,2.5 4,6V15.5A3.5,3.5 0 0,0 7.5,19L6,20.5V21H8.23L10.23,19H14L16,21H18V20.5L16.5,19A3.5,3.5 0 0,0 20,15.5V6C20,2.5 16.42,2 12,2M7.5,17A1.5,1.5 0 0,1 6,15.5A1.5,1.5 0 0,1 7.5,14A1.5,1.5 0 0,1 9,15.5A1.5,1.5 0 0,1 7.5,17M11,10H6V6H11V10M13,10V6H18V10H13M16.5,17A1.5,1.5 0 0,1 15,15.5A1.5,1.5 0 0,1 16.5,14A1.5,1.5 0 0,1 18,15.5A1.5,1.5 0 0,1 16.5,17Z", "walk": "M14.12,10H19V8.2H15.38L13.38,4.87C13.08,4.37 12.54,4.03 11.92,4.03C11.74,4.03 11.58,4.06 11.42,4.11L6,5.8V11H7.8V7.33L9.91,6.67L6,22H7.8L10.67,13.89L13,17V22H14.8V15.59L12.31,11.05L13.04,8.18M14,3.8C15,3.8 15.8,3 15.8,2C15.8,1 15,0.2 14,0.2C13,0.2 12.2,1 12.2,2C12.2,3 13,3.8 14,3.8Z", "truck": "M18,18.5A1.5,1.5 0 0,1 16.5,17A1.5,1.5 0 0,1 18,15.5A1.5,1.5 0 0,1 19.5,17A1.5,1.5 0 0,1 18,18.5M19.5,9.5L21.46,12H17V9.5M6,18.5A1.5,1.5 0 0,1 4.5,17A1.5,1.5 0 0,1 6,15.5A1.5,1.5 0 0,1 7.5,17A1.5,1.5 0 0,1 6,18.5M20,8H17V4H3C1.89,4 1,4.89 1,6V17H3A3,3 0 0,0 6,20A3,3 0 0,0 9,17H15A3,3 0 0,0 18,20A3,3 0 0,0 21,17H23V12L20,8Z", "truckOutline": "M18 18.5C18.83 18.5 19.5 17.83 19.5 17C19.5 16.17 18.83 15.5 18 15.5C17.17 15.5 16.5 16.17 16.5 17C16.5 17.83 17.17 18.5 18 18.5M19.5 9.5H17V12H21.46L19.5 9.5M6 18.5C6.83 18.5 7.5 17.83 7.5 17C7.5 16.17 6.83 15.5 6 15.5C5.17 15.5 4.5 16.17 4.5 17C4.5 17.83 5.17 18.5 6 18.5M20 8L23 12V17H21C21 18.66 19.66 20 18 20C16.34 20 15 18.66 15 17H9C9 18.66 7.66 20 6 20C4.34 20 3 18.66 3 17H1V6C1 4.89 1.89 4 3 4H17V8H20M3 6V15H3.76C4.31 14.39 5.11 14 6 14C6.89 14 7.69 14.39 8.24 15H15V6H3Z", "truckTrailer": "M22,15V17H10A3,3 0 0,1 7,20A3,3 0 0,1 4,17H2V6A2,2 0 0,1 4,4H17A2,2 0 0,1 19,6V15H22M7,16A1,1 0 0,0 6,17A1,1 0 0,0 7,18A1,1 0 0,0 8,17A1,1 0 0,0 7,16Z", "close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", "volumeHigh": "M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z", "volumeOff": "M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.45 16.63,19.82 17.68,18.96L19.73,21L21,19.73L12,10.73M19,12C19,12.94 18.8,13.82 18.46,14.64L19.97,16.15C20.62,14.91 21,13.5 21,12C21,7.72 18,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12M16.5,12C16.5,10.23 15.5,8.71 14,7.97V10.18L16.45,12.63C16.5,12.43 16.5,12.21 16.5,12Z", "alert": "M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z", "alertOutline": "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16", "checkCircle": "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z", "check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z", "arrowRightTop": "M20 8L14.5 13.5L13.09 12.09L16.17 9H10.5C8 9 6 11 6 13.5V20H4V13.5C4 9.91 6.91 7 10.5 7H16.17L13.08 3.91L14.5 2.5L20 8Z", "arrowRight": "M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z", "arrowLeftTop": "M20 13.5V20H18V13.5C18 11 16 9 13.5 9H7.83L10.91 12.09L9.5 13.5L4 8L9.5 2.5L10.92 3.91L7.83 7H13.5C17.09 7 20 9.91 20 13.5Z", "arrowUp": "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z", "navigationVariant": "M21 3L3 10.53V11.5L9.84 14.16L12.5 21H13.46L21 3Z", "navigation": "M12,2L4.5,20.29L5.21,21L12,18L18.79,21L19.5,20.29L12,2Z", "compassOutline": "M7,17L10.2,10.2L17,7L13.8,13.8L7,17M12,11.1A0.9,0.9 0 0,0 11.1,12A0.9,0.9 0 0,0 12,12.9A0.9,0.9 0 0,0 12.9,12A0.9,0.9 0 0,0 12,11.1M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z", "messageAlertOutline": "M13,10H11V6H13V10M13,12H11V14H13V12M22,4V16A2,2 0 0,1 20,18H6L2,22V4A2,2 0 0,1 4,2H20A2,2 0 0,1 22,4M20,4H4V17.2L5.2,16H20V4Z", "chevronRight": "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z", "chevronDown": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "chevronUp": "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", "pencil": "M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z", "circleSmall": "M12,10A2,2 0 0,0 10,12C10,13.11 10.9,14 12,14C13.11,14 14,13.11 14,12A2,2 0 0,0 12,10Z", "mapMarker": "M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z", "mapMarkerOutline": "M12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5M12,2A7,7 0 0,1 19,9C19,14.25 12,22 12,22C12,22 5,14.25 5,9A7,7 0 0,1 12,2M12,4A5,5 0 0,0 7,9C7,10 7,12 12,18.71C17,12 17,10 17,9A5,5 0 0,0 12,4Z", "compassRose": "M15 9L12 0L9 9L0 12L9 15L12 24L15 15L24 12L15 9M4 12L10 10L11 12H4M12 20L10 14L12 13V20M12 4L14 10L12 11V4M14 14L13 12H20L14 14M8.7 17.3L5 19L6.7 15.3L8.3 15.8L8.7 17.3M17.3 15.3L19 19L15.3 17.3L15.8 15.7L17.3 15.3M6.7 8.7L5 5L8.7 6.7L8.2 8.2L6.7 8.7M15.3 6.7L19 5L17.3 8.7L15.7 8.2L15.3 6.7Z", "bookmarkOutline": "M17,18L12,15.82L7,18V5H17M17,3H7A2,2 0 0,0 5,5V21L12,18L19,21V5C19,3.89 18.1,3 17,3Z", "accountCircle": "M12,19.2C9.5,19.2 7.29,17.92 6,16C6.03,14 10,12.9 12,12.9C14,12.9 17.97,14 18,16C16.71,17.92 14.5,19.2 12,19.2M12,5A3,3 0 0,1 15,8A3,3 0 0,1 12,11A3,3 0 0,1 9,8A3,3 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z", "plusCircleOutline": "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M13,7H11V11H7V13H11V17H13V13H17V11H13V7Z", "starFourPointsOutline": "M12,6.7L13.45,10.55L17.3,12L13.45,13.45L12,17.3L10.55,13.45L6.7,12L10.55,10.55L12,6.7M12,1L9,9L1,12L9,15L12,23L15,15L23,12L15,9L12,1Z", "bridge": "M7,14V10.91C6.28,10.58 5.61,10.18 5,9.71V14H7M5,18H3V16H1V14H3V7H5V8.43C6.8,10 9.27,11 12,11C14.73,11 17.2,10 19,8.43V7H21V14H23V16H21V18H19V16H5V18M17,10.91V14H19V9.71C18.39,10.18 17.72,10.58 17,10.91M16,14V11.32C15.36,11.55 14.69,11.72 14,11.84V14H16M13,14V11.96L12,12L11,11.96V14H13M10,14V11.84C9.31,11.72 8.64,11.55 8,11.32V14H10Z", "boomGate": "M20,9H8.22C7.11,7.77 5.21,7.68 4,8.8C3.36,9.36 3,10.16 3,11V20A1,1 0 0,0 2,21V22H10V21A1,1 0 0,0 9,20V13H20A2,2 0 0,0 22,11A2,2 0 0,0 20,9M6,12.5A1.5,1.5 0 0,1 4.5,11A1.5,1.5 0 0,1 6,9.5A1.5,1.5 0 0,1 7.5,11A1.5,1.5 0 0,1 6,12.5M10.5,12L9,10H10.5L12,12H10.5M14.5,12L13,10H14.5L16,12H14.5M18.5,12L17,10H18.5L20,12H18.5Z", "roadVariant": "M18.1,4.8C18,4.3 17.6,4 17.1,4H13L13.2,7H10.8L11,4H6.8C6.3,4 5.9,4.4 5.8,4.8L3.1,18.8C3,19.4 3.5,20 4.1,20H10L10.3,15H13.7L14,20H19.8C20.4,20 20.9,19.4 20.8,18.8L18.1,4.8M10.4,13L10.6,9H13.2L13.4,13H10.4Z", "cash": "M3,6H21V18H3V6M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M7,8A2,2 0 0,1 5,10V14A2,2 0 0,1 7,16H17A2,2 0 0,1 19,14V10A2,2 0 0,1 17,8H7Z", "clockOutline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", "coffeeOutline": "M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z", "informationOutline": "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", "translate": "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z", "play": "M8,5.14V19.14L19,12.14L8,5.14Z", "shareVariant": "M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8.91,11.3L15.96,7.19C16.5,7.69 17.21,8 18,8A3,3 0 0,0 21,5A3,3 0 0,0 18,2A3,3 0 0,0 15,5C15,5.24 15.04,5.47 15.09,5.7L8.04,9.81C7.5,9.31 6.79,9 6,9A3,3 0 0,0 3,12A3,3 0 0,0 6,15C6.79,15 7.5,14.69 8.04,14.19L15.16,18.34C15.11,18.55 15.08,18.77 15.08,19C15.08,20.61 16.39,21.91 18,21.91C19.61,21.91 20.92,20.61 20.92,19A2.92,2.92 0 0,0 18,16.08Z", "formatListBulleted": "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z", "weight": "M12,3A4,4 0 0,1 16,7C16,7.73 15.81,8.41 15.46,9H18C18.95,9 19.75,9.67 19.95,10.56C21.96,18.57 22,18.78 22,19A2,2 0 0,1 20,21H4A2,2 0 0,1 2,19C2,18.78 2.04,18.57 4.05,10.56C4.25,9.67 5.05,9 6,9H8.54C8.19,8.41 8,7.73 8,7A4,4 0 0,1 12,3M12,5A2,2 0 0,0 10,7A2,2 0 0,0 12,9A2,2 0 0,0 14,7A2,2 0 0,0 12,5Z", "arrowExpandVertical": "M13,9V15H16L12,19L8,15H11V9H8L12,5L16,9H13M4,2H20V4H4V2M4,20H20V22H4V20Z", "thumbUpOutline": "M5,9V21H1V9H5M9,21A2,2 0 0,1 7,19V9C7,8.45 7.22,7.95 7.59,7.59L14.17,1L15.23,2.06C15.5,2.33 15.67,2.7 15.67,3.11L15.64,3.43L14.69,8H21C22.11,8 23,8.9 23,10V12C23,12.26 22.95,12.5 22.86,12.73L19.84,19.78C19.54,20.5 18.83,21 18,21H9M9,19H18.03L21,12V10H12.21L13.34,4.68L9,9.03V19Z", "thumbDownOutline": "M19,15V3H23V15H19M15,3A2,2 0 0,1 17,5V15C17,15.55 16.78,16.05 16.41,16.41L9.83,23L8.77,21.94C8.5,21.67 8.33,21.3 8.33,20.88L8.36,20.57L9.31,16H3C1.89,16 1,15.1 1,14V12C1,11.74 1.05,11.5 1.14,11.27L4.16,4.22C4.46,3.5 5.17,3 6,3H15M15,5H5.97L3,12V14H11.78L10.65,19.32L15,14.97V5Z", "policeBadgeOutline": "M12 4.21C13.24 4.72 14.65 5 16 5C17.05 5 18.1 4.84 19.08 4.54C18.5 5.5 18 6.71 18 8C18 9.32 18.54 10.93 19.1 12.63C19.5 13.83 20 15.33 20 16C20 17.03 16.47 19 12 19.96C7.54 19 4 17.03 4 16C4 15.33 4.5 13.83 4.9 12.63C5.46 10.93 6 9.32 6 8C6 6.71 5.5 5.5 4.92 4.54C5.9 4.84 6.96 5 8 5C9.35 5 10.76 4.72 12 4.21M20 2C18.85 2.64 17.4 3 16 3C14.6 3 13.14 2.63 12 2C10.86 2.63 9.4 3 8 3C6.6 3 5.15 2.64 4 2L2 4C2 4 4 6 4 8S2 14 2 16C2 20 12 22 12 22S22 20 22 16C22 14 20 10 20 8S22 4 22 4L20 2M15.05 16.45L11.97 14.59L8.9 16.45L9.72 12.95L7 10.61L10.58 10.3L11.97 7L13.37 10.29L16.95 10.6L14.23 12.94L15.05 16.45", "signDirection": "M11,12H3.5L6,9.5L3.5,7H11V3L12,2L13,3V7H18L20.5,9.5L18,12H13V20A2,2 0 0,1 15,22H9A2,2 0 0,1 11,20V12Z", "carBrakeAlert": "M11,15H13V17H11V15M11,7H13V13H11V7M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19C8.14,19 5,15.86 5,12C5,8.14 8.14,5 12,5C15.86,5 19,8.14 19,12C19,15.86 15.86,19 12,19M20.5,20.5C22.66,18.31 24,15.31 24,12C24,8.69 22.66,5.69 20.5,3.5L19.42,4.58C21.32,6.5 22.5,9.11 22.5,12C22.5,14.9 21.32,17.5 19.42,19.42L20.5,20.5M4.58,19.42C2.68,17.5 1.5,14.9 1.5,12C1.5,9.11 2.68,6.5 4.58,4.58L3.5,3.5C1.34,5.69 0,8.69 0,12C0,15.31 1.34,18.31 3.5,20.5L4.58,19.42Z", "timerSandComplete": "M18 22H6V16L10 12L6 8V2H18V8L14 12L18 16M8 7.5L12 11.5L16 7.5V4H8M12 12.5L8 16.5V20H16V16.5M14 18H10V17.2L12 15.2L14 17.2Z", "shieldCheckOutline": "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9", "helpCircleOutline": "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z", "flag": "M14.4,6L14,4H5V21H7V14H12.6L13,16H20V6H14.4Z", "fire": "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z", "arrowULeftTop": "M20 13.5C20 17.09 17.09 20 13.5 20H6V18H13.5C16 18 18 16 18 13.5S16 9 13.5 9H7.83L10.91 12.09L9.5 13.5L4 8L9.5 2.5L10.92 3.91L7.83 7H13.5C17.09 7 20 9.91 20 13.5Z", "restart": "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z", "wrenchOutline": "M22.61,19L13.53,9.91C14.46,7.57 14,4.81 12.09,2.91C9.79,0.61 6.21,0.4 3.66,2.26L7.5,6.11L6.08,7.5L2.25,3.69C0.39,6.23 0.6,9.82 2.9,12.11C4.76,13.97 7.47,14.46 9.79,13.59L18.9,22.7C19.29,23.09 19.92,23.09 20.31,22.7L22.61,20.4C23,20 23,19.39 22.61,19M19.61,20.59L10.15,11.13C9.54,11.58 8.86,11.85 8.15,11.95C6.79,12.15 5.36,11.74 4.32,10.7C3.37,9.76 2.93,8.5 3,7.26L6.09,10.35L10.33,6.11L7.24,3C8.5,2.95 9.73,3.39 10.68,4.33C11.76,5.41 12.17,6.9 11.92,8.29C11.8,9 11.5,9.66 11.04,10.25L20.5,19.7L19.61,20.59Z", "scaleBalance": "M12,3C10.73,3 9.6,3.8 9.18,5H3V7H4.95L2,14C1.53,16 3,17 5.5,17C8,17 9.56,16 9,14L6.05,7H9.17C9.5,7.85 10.15,8.5 11,8.83V20H2V22H22V20H13V8.82C13.85,8.5 14.5,7.85 14.82,7H17.95L15,14C14.53,16 16,17 18.5,17C21,17 22.56,16 22,14L19.05,7H21V5H14.83C14.4,3.8 13.27,3 12,3M12,5A1,1 0 0,1 13,6A1,1 0 0,1 12,7A1,1 0 0,1 11,6A1,1 0 0,1 12,5M5.5,10.25L7,14H4L5.5,10.25M18.5,10.25L20,14H17L18.5,10.25Z", "parking": "M13.2,11H10V7H13.2A2,2 0 0,1 15.2,9A2,2 0 0,1 13.2,11M13,3H6V21H10V15H13A6,6 0 0,0 19,9C19,5.68 16.31,3 13,3Z", "keyboardOutline": "M4,5A2,2 0 0,0 2,7V17A2,2 0 0,0 4,19H20A2,2 0 0,0 22,17V7A2,2 0 0,0 20,5H4M4,7H20V17H4V7M5,8V10H7V8H5M8,8V10H10V8H8M11,8V10H13V8H11M14,8V10H16V8H14M17,8V10H19V8H17M5,11V13H7V11H5M8,11V13H10V11H8M11,11V13H13V11H11M14,11V13H16V11H14M17,11V13H19V11H17M8,14V16H16V14H8Z", "qrcodeScan": "M4,4H10V10H4V4M20,4V10H14V4H20M14,15H16V13H14V11H16V13H18V11H20V13H18V15H20V18H18V20H16V18H13V20H11V16H14V15M16,15V18H18V15H16M4,20V14H10V20H4M6,6V8H8V6H6M16,6V8H18V6H16M6,16V18H8V16H6M4,11H6V13H4V11M9,11H13V15H11V13H9V11M11,6H13V10H11V6M2,2V6H0V2A2,2 0 0,1 2,0H6V2H2M22,0A2,2 0 0,1 24,2V6H22V2H18V0H22M2,18V22H6V24H2A2,2 0 0,1 0,22V18H2M22,22V18H24V22A2,2 0 0,1 22,24H18V22H22Z", "minus": "M19,13H5V11H19V13Z", "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", "domain": "M18,15H16V17H18M18,11H16V13H18M20,19H12V17H14V15H12V13H14V11H12V9H20M10,7H8V5H10M10,11H8V9H10M10,15H8V13H10M10,19H8V17H10M6,7H4V5H6M6,11H4V9H6M6,15H4V13H6M6,19H4V17H6M12,7V3H2V21H22V7H12Z", "homeOutline": "M12 5.69L17 10.19V18H15V12H9V18H7V10.19L12 5.69M12 3L2 12H5V20H11V14H13V20H19V12H22", "compass": "M14.19,14.19L6,18L9.81,9.81L18,6M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,10.9A1.1,1.1 0 0,0 10.9,12A1.1,1.1 0 0,0 12,13.1A1.1,1.1 0 0,0 13.1,12A1.1,1.1 0 0,0 12,10.9Z", "mapOutline": "M20.5,3L20.34,3.03L15,5.1L9,3L3.36,4.9C3.15,4.97 3,5.15 3,5.38V20.5A0.5,0.5 0 0,0 3.5,21L3.66,20.97L9,18.9L15,21L20.64,19.1C20.85,19.03 21,18.85 21,18.62V3.5A0.5,0.5 0 0,0 20.5,3M10,5.47L14,6.87V18.53L10,17.13V5.47M5,6.46L8,5.45V17.15L5,18.31V6.46M19,17.54L16,18.55V6.86L19,5.7V17.54Z", "accountOutline": "M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,6A2,2 0 0,0 10,8A2,2 0 0,0 12,10A2,2 0 0,0 14,8A2,2 0 0,0 12,6M12,13C14.67,13 20,14.33 20,17V20H4V17C4,14.33 9.33,13 12,13M12,14.9C9.03,14.9 5.9,16.36 5.9,17V18.1H18.1V17C18.1,16.36 14.97,14.9 12,14.9Z", "plusBoxOutline": "M19,19V5H5V19H19M19,3A2,2 0 0,1 21,5V19A2,2 0 0,1 19,21H5A2,2 0 0,1 3,19V5C3,3.89 3.9,3 5,3H19M11,7H13V11H17V13H13V17H11V13H7V11H11V7Z", "sourceBranch": "M13,14C9.64,14 8.54,15.35 8.18,16.24C9.25,16.7 10,17.76 10,19A3,3 0 0,1 7,22A3,3 0 0,1 4,19C4,17.69 4.83,16.58 6,16.17V7.83C4.83,7.42 4,6.31 4,5A3,3 0 0,1 7,2A3,3 0 0,1 10,5C10,6.31 9.17,7.42 8,7.83V13.12C8.88,12.47 10.16,12 12,12C14.67,12 15.56,10.66 15.85,9.77C14.77,9.32 14,8.25 14,7A3,3 0 0,1 17,4A3,3 0 0,1 20,7C20,8.34 19.12,9.5 17.91,9.86C17.65,11.29 16.68,14 13,14M7,18A1,1 0 0,0 6,19A1,1 0 0,0 7,20A1,1 0 0,0 8,19A1,1 0 0,0 7,18M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M17,6A1,1 0 0,0 16,7A1,1 0 0,0 17,8A1,1 0 0,0 18,7A1,1 0 0,0 17,6Z", "arrowTopRight": "M5,17.59L15.59,7H9V5H19V15H17V8.41L6.41,19L5,17.59Z", "pineTree": "M10,21V18H3L8,13H5L10,8H7L12,3L17,8H14L19,13H16L21,18H14V21H10Z", "hospitalBox": "M18,14H14V18H10V14H6V10H10V6H14V10H18M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z", "templeHindu": "M6.6 11H17.4L16.5 8H7.5L6.6 11M20 11V13H4V11H2V22H10V17H14V22H22V11H20M15.9 6L15 3V1H13V3H11V1H9V3.1L8.1 6H15.9Z", "factory": "M4,18V20H8V18H4M4,14V16H14V14H4M10,18V20H14V18H10M16,14V16H20V14H16M16,18V20H20V18H16M2,22V8L7,12V8L12,12V8L17,12L18,2H21L22,12V22H2Z", "shopping": "M12,13A5,5 0 0,1 7,8H9A3,3 0 0,0 12,11A3,3 0 0,0 15,8H17A5,5 0 0,1 12,13M12,3A3,3 0 0,1 15,6H9A3,3 0 0,1 12,3M19,6H17A5,5 0 0,0 12,1A5,5 0 0,0 7,6H5C3.89,6 3,6.89 3,8V20A2,2 0 0,0 5,22H19A2,2 0 0,0 21,20V8C21,6.89 20.1,6 19,6Z", "chevronLeft": "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z", "skipPrevious": "M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z", "skipNext": "M16,18H18V6H16M6,18L14.5,12L6,6V18Z", "warehouse": "M6 19H8V21H6V19M12 3L2 8V21H4V13H20V21H22V8L12 3M8 11H4V9H8V11M14 11H10V9H14V11M20 11H16V9H20V11M6 15H8V17H6V15M10 15H12V17H10V15M10 19H12V21H10V19M14 19H16V21H14V19Z", "bedOutline": "M7 14C8.66 14 10 12.66 10 11C10 9.34 8.66 8 7 8C5.34 8 4 9.34 4 11C4 12.66 5.34 14 7 14M7 10C7.55 10 8 10.45 8 11C8 11.55 7.55 12 7 12C6.45 12 6 11.55 6 11C6 10.45 6.45 10 7 10M19 7H11V15H3V5H1V20H3V17H21V20H23V11C23 8.79 21.21 7 19 7M21 15H13V9H19C20.1 9 21 9.9 21 11Z", "star": "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z", "arrowUpBold": "M15,20H9V12H4.16L12,4.16L19.84,12H15V20Z"};
+const ic=(n,s=24,c='currentColor')=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="${ICON[n]}"/></svg>`;
+const $=s=>document.querySelector(s);
+const W=393,H=852;
+
+/* ================= data ================= */
+const TRUCKS={
+  mini:{name:'Mini truck',sub:'4 wheels · up to 3.5 t',h:2.6,w:3.5,l:5,tank:60,kmpl:9,toll:520},
+  medium:{name:'Medium truck',sub:'6 wheels · 10–16 t',h:3.6,w:16,l:8.5,tank:200,kmpl:5,toll:1180},
+  heavy:{name:'Heavy truck',sub:'10–12 wheels · 25–31 t',h:4.5,w:25,l:12,tank:300,kmpl:3.6,toll:2180},
+  trailer:{name:'Trailer',sub:'14+ wheels · 35–49 t',h:4.7,w:40,l:16.5,tank:400,kmpl:3,toll:2960}
+};
+const LANGS=[{k:'hi',n:'हिंदी',e:'Hindi'},{k:'mr',n:'मराठी',e:'Marathi'},{k:'en',n:'English',e:'English (India)'}];
+const SEG={
+  Acity:'M360,150 C340,210 315,270 300,330 C292,380 295,410 300,440 C310,490 320,520 335,560 C350,600 370,625 395,645',
+  Abypass:'M360,150 C400,200 440,240 465,270 C470,330 450,400 430,460 C420,520 410,580 395,645',
+  B:'M395,645 C430,700 470,760 525,805 S600,900 640,955 S720,1040 780,1085',
+  Balt:'M395,645 C430,700 470,760 525,805 C545,835 560,850 570,870 C600,905 610,940 655,975 C690,1000 720,1040 780,1085',
+  Cdirect:'M780,1085 C820,1060 860,1040 900,1010',
+  Cpcmc:'M780,1085 C800,1120 820,1160 835,1195 C860,1140 885,1070 900,1010'
+};
+const MIN={Acity:[55,70],Abypass:[60,80],B:[75,110],Balt:[85,121],Cdirect:[44,58],Cpcmc:[32,44]}; // [car,truck]
+const KM={Acity:50,Abypass:56,B:88,Balt:91,Cdirect:26,Cpcmc:31};
+
+/* ================= state ================= */
+const S0=()=>({screen:'home',mode:'car',profile:null,draft:{lang:'hi',type:null,h:0,w:0,l:0,plate:'MH 04 KU 7731',fleet:false},setup:1,codeOpen:false,
+  leave:'now',load:'full',fuel:15,nav:0,arrow:false,alert:null,alt:false,report:null,toast:null,voice:true,rate:null,coach:true});
+let S=S0();
+
+/* ================= route model ================= */
+function model(){
+  const p=S.profile, car=S.mode==='car'&&S.screen==='dir';
+  if(car||!p) return {A:'Acity',B:'B',C:'Cpcmc',car:true,low:false,heavy:false};
+  const low=p.h>4.2, heavy=p.w>=10, late=S.leave==='late';
+  return {A:low?'Abypass':'Acity',B:S.alt?'Balt':'B',C:(heavy&&!late)?'Cdirect':'Cpcmc',car:false,low,heavy,late};
+}
+function stats(m=model()){
+  const i=m.car?0:1;
+  const lf={full:1,half:.96,empty:.92}[S.load];
+  let min=MIN[m.A][i]+Math.round(MIN[m.B][i]*(m.car?1:lf))+MIN[m.C][i];
+  const km=KM[m.A]+KM[m.B]+KM[m.C];
+  const p=S.profile, T=p?TRUCKS[p.type]:null;
+  let range=0,refuel=false;
+  if(T){range=Math.round(S.fuel/100*T.tank*T.kmpl*({full:1,half:1.1,empty:1.2}[S.load])); refuel=range<km*1.2;}
+  const stop=(!m.car&&refuel)?25:0;
+  return {min:min+stop,drive:min,km,range,refuel,stop,toll:T?T.toll:0};
+}
+const fmtDur=m=>{const h=Math.floor(m/60),r=m%60;return h?`${h} h ${r} min`:`${r} min`};
+function clockAt(addMin){const base=S.leave==='late'?22*60+30:14*60+30;let t=(base+addMin)%(1440);const h=Math.floor(t/60),mm=t%60;const ap=h>=12?'PM':'AM';const h12=((h+11)%12)+1;return `${h12}:${String(mm).padStart(2,'0')} ${ap}`}
+const rupee=n=>'₹'+n.toLocaleString('en-IN');
+
+/* nav steps */
+function navSteps(){
+  const m=model(), st=stats(m), T=TRUCKS[S.profile.type], t1=Math.round(T.toll*.75/5)*5;
+  return [
+    {seg:0,t:.04,d:'800',u:'m',icon:'arrowUp',road:'Head south on Bhiwandi Bypass',thenIcon:m.low?'arrowLeftTop':'arrowUp',then:m.low?'Keep left onto Shil Phata Rd':'Continue on Eastern Express Hwy',
+      v:{hi:'भिवंडी बायपास पर सीधे दक्षिण की ओर चलें',mr:'भिवंडी बायपासवर सरळ दक्षिणेकडे जा',en:'Head south on Bhiwandi Bypass'}},
+    {seg:0,t:.33,d:'500',u:'m',icon:m.low?'arrowLeftTop':'arrowUp',road:m.low?'Keep left onto Shil Phata Rd':'Continue on Eastern Express Hwy',
+      note:m.low?`Avoids Thane rail underpass, 4.2 m. Your truck is ${S.profile.h} m.`:`Thane underpass 4.2 m. Your truck (${S.profile.h} m) fits.`,thenIcon:'arrowRightTop',then:'Mumbai–Pune Expressway',
+      v:m.low?{hi:'500 मीटर बाद बाएँ रहें, शिल फाटा रोड पर। ठाणे का नीचा पुल आपके ट्रक के लिए नहीं है।',mr:'500 मीटरनंतर डावीकडे राहा, शीळ फाटा रोडवर. ठाण्याचा खालचा पूल तुमच्या ट्रकसाठी नाही.',en:'In 500 metres, keep left onto Shil Phata Road. The low bridge in Thane is too low for your truck.'}
+        :{hi:'ईस्टर्न एक्सप्रेस हाईवे पर सीधे चलते रहें',mr:'ईस्टर्न एक्सप्रेस हायवेवर सरळ जात राहा',en:'Continue on Eastern Express Highway'}},
+    {seg:0,t:.97,d:'300',u:'m',icon:'arrowRightTop',lanes:[['arrowUp',0],['arrowUp',0],['arrowRightTop',1]],road:'Take Mumbai–Pune Expressway',note:`Toll in 14 km: Khalapur ${rupee(t1)}, FASTag`,then:st.refuel?'Fuel stop in 20 km':'Expressway for 85 km',
+      v:{hi:'300 मीटर बाद दाएँ, मुंबई–पुणे एक्सप्रेसवे पर जाएँ',mr:'300 मीटरनंतर उजवीकडे, मुंबई–पुणे एक्सप्रेसवेवर जा',en:'In 300 metres, take the Mumbai Pune Expressway on the right'}},
+    {seg:1,t:.16,d:'2',u:'km',icon:st.refuel?'gasStation':'arrowUp',road:st.refuel?'Fuel & rest stop, Food Mall Khalapur':'Continue on Expressway',
+      note:st.refuel?`Tank ${S.fuel}%, about ${st.range} km left. Stop is on your left.`:'Enough fuel for this trip',then:'Ghat section ahead',
+      v:st.refuel?{hi:'2 किलोमीटर बाद बाईं ओर डीज़ल और आराम का स्टॉप है',mr:'2 किलोमीटरवर डावीकडे डिझेल आणि विश्रांती थांबा आहे',en:'In 2 kilometres, fuel and rest stop on your left'}
+        :{hi:'एक्सप्रेसवे पर चलते रहें',mr:'एक्सप्रेसवेवर जात राहा',en:'Continue on the Expressway'}},
+    {seg:1,t:.30,d:'4',u:'km',icon:'arrowUp',road:'Continue on Expressway',note:'Ghat section ahead, use low gear',then:'Exit toward Talegaon',alert:true,
+      v:{hi:'आगे घाट है, कम गियर में चलें',mr:'पुढे घाट आहे, कमी गिअरमध्ये चालवा',en:'Ghat section ahead, use a low gear'}},
+    {seg:1,t:.95,d:'600',u:'m',lanes:m.C==='Cdirect'?[['arrowUp',0],['arrowRightTop',1]]:null,icon:m.C==='Cdirect'?'arrowRightTop':'arrowUp',road:m.C==='Cdirect'?'Exit right to Talegaon–Chakan Rd':'Continue toward Pimpri-Chinchwad',
+      note:m.C==='Cdirect'?'Pimpri-Chinchwad: no heavy vehicles until 10 PM':(m.heavy?'Pimpri-Chinchwad open to heavy vehicles after 10 PM':'Via Moshi to Chakan'),then:'Chakan MIDC',
+      v:m.C==='Cdirect'?{hi:'600 मीटर बाद दाएँ निकलें, तलेगाँव–चाकण रोड की ओर। पिंपरी-चिंचवड में अभी ट्रक बंद हैं।',mr:'600 मीटरनंतर उजवीकडे बाहेर पडा, तळेगाव–चाकण रोडकडे. पिंपरी-चिंचवडमध्ये आत्ता ट्रकना बंदी आहे.',en:'In 600 metres, exit right toward Talegaon Chakan Road. Pimpri Chinchwad is closed to trucks right now.'}
+        :{hi:'पिंपरी-चिंचवड की ओर सीधे चलें',mr:'पिंपरी-चिंचवडकडे सरळ जा',en:'Continue toward Pimpri Chinchwad'}},
+    {seg:2,t:.93,d:'200',u:'m',icon:'mapMarker',road:'Chakan MIDC Phase 2, on the left',note:'Use the main gate. Back gate rule for trucks is unverified.',then:'Arrive',
+      v:{hi:'200 मीटर बाद आपकी मंज़िल बाईं ओर है। मुख्य गेट से जाएँ।',mr:'200 मीटरनंतर तुमचे ठिकाण डावीकडे आहे. मुख्य गेटने जा.',en:'In 200 metres, your destination is on the left. Use the main gate.'}}
+  ];
+}
+
+/* ================= map ================= */
+const NS='http://www.w3.org/2000/svg';
+const map=$('#map');
+let VB={x:230,y:20,w:260,h:260*H/W};
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||world||map).appendChild(e);return e}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NSS={'vector-effect':'non-scaling-stroke'};
+const TOWNS=[['Bhiwandi',360,150,46,13,0],['Thane',300,340,48,14,.25],['Kalyan',470,250,40,13,.25],['Navi Mumbai',305,560,56,14,0],['Mumbai',140,470,80,15,0],
+  ['Panvel',400,660,34,13,.25],['Khopoli',565,860,22,12,.4],['Lonavala',655,968,26,13,.25],['Talegaon',780,1082,28,13,.25],['Chakan',900,1010,34,13,0],
+  ['Pimpri-Chinchwad',830,1190,56,13,.15],['Pune',880,1300,82,15,0]];
+let labels=[],markers=[],P={},world=null,ROT=0,RX=0,RY=0,EW=393,EH=852,OX=0,OY=0;
+function buildMap(){
+  map.innerHTML='';world=null;world=el('g',{id:'world'},map);
+  el('rect',{x:-2000,y:-2000,width:5000,height:6000,fill:'#f1f3f4'});
+  const g0=el('g',{});
+  // ghats / parks
+  el('path',{d:'M470,760 C540,740 630,810 710,895 C770,960 750,1045 695,1068 C640,1090 588,1025 556,962 C520,900 462,832 470,760 Z',fill:'#d3ecd0'},g0);
+  el('ellipse',{cx:205,cy:320,rx:46,ry:78,fill:'#c3e6c3'},g0);
+  el('path',{d:'M600,-200 C700,-120 760,40 720,200 C700,300 640,330 600,250 C560,160 540,0 600,-200 Z',fill:'#d3ecd0'},g0);
+  // urban
+  TOWNS.forEach(t=>el('circle',{cx:t[1],cy:t[2],r:t[3],fill:'#e8eaed'},g0));
+  // water
+  el('path',{d:'M-2000,-2000 L120,-2000 C110,0 90,200 110,400 C130,560 150,700 190,820 C230,940 240,1100 300,1400 L330,4000 L-2000,4000 Z',fill:'#a5d6f5'});
+  el('path',{d:'M150,700 C190,640 230,560 260,480 C280,420 295,380 305,345 C310,335 318,340 314,356 C300,420 290,470 275,520 C250,600 220,680 175,760 Z',fill:'#a5d6f5'});
+  el('ellipse',{cx:690,cy:1006,rx:18,ry:9,fill:'#a5d6f5'});el('ellipse',{cx:742,cy:1012,rx:26,ry:8,fill:'#a5d6f5'});
+  el('path',{d:'M250,-80 C300,-40 330,30 345,90 C352,120 372,130 400,135 C450,140 520,180 560,230',fill:'none',stroke:'#a5d6f5','stroke-width':3,...NSS});
+  // minor streets
+  const r=rng(7), gm=el('g',{}), gm2=el('g',{});
+  TOWNS.forEach((t,ti)=>{const n=Math.round(t[3]/3.2);for(let i=0;i<n;i++){let x=t[1]+(r()-.5)*t[3]*1.6,y=t[2]+(r()-.5)*t[3]*1.6,a=r()*Math.PI*2;let d=`M${x.toFixed(1)},${y.toFixed(1)}`;for(let j=0;j<4;j++){a+=(r()-.5)*1.1;const L=6+r()*12;x+=Math.cos(a)*L;y+=Math.sin(a)*L;d+=` L${x.toFixed(1)},${y.toFixed(1)}`}
+    el('path',{d,fill:'none',stroke:'#d9dce0','stroke-width':3.4,'stroke-linecap':'round','stroke-linejoin':'round',...NSS},gm);el('path',{d,fill:'none',stroke:'#ffffff','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round',...NSS},gm2)}});
+  // roads
+  const roads=[
+    ['M150,330 C220,300 280,240 360,150 C420,100 500,60 600,-60','p'],
+    [SEG.Acity+' C260,470 220,500 170,520','p'],[SEG.Abypass,'p'],
+    ['M120,560 C190,575 330,600 395,645','p'],['M420,640 C480,560 520,420 470,250','p'],
+    [SEG.Cdirect+' C950,990 1000,980 1080,950','p'],['M880,1300 C960,1310 1040,1330 1140,1360','p'],
+    ['M875,1290 C860,1340 850,1400 840,1520','p'],['M880,1300 C870,1250 850,1220 835,1195 C860,1140 885,1070 900,1010 C930,900 960,800 1010,660','p'],
+    ['M395,645 C450,740 540,840 570,870 C600,905 610,940 655,975 C700,1010 740,1060 785,1095 C810,1130 825,1160 835,1195 C850,1230 865,1260 880,1300','nh'],
+    [SEG.B+' S830,1170 875,1290','ex']
+  ];
+  const gr=el('g',{});
+  roads.forEach(([d,k])=>{const w={p:[5.6,3.8],nh:[7,4.8],ex:[8.5,6]}[k],c={p:['#d0d4d9','#fff'],nh:['#eab84a','#fde293'],ex:['#e39f22','#fbc55a']}[k];
+    el('path',{d,fill:'none',stroke:c[0],'stroke-width':w[0],'stroke-linecap':'round',...NSS},gr);
+    el('path',{d,fill:'none',stroke:c[1],'stroke-width':w[1],'stroke-linecap':'round',...NSS},gr);});
+  // hidden measurers
+  P={};for(const k in SEG){P[k]=el('path',{d:SEG[k],fill:'none',stroke:'none'})}
+  P.main=el('path',{d:'',fill:'none',stroke:'none'});
+  // restriction zone + back gate
+  el('ellipse',{id:'zone',cx:828,cy:1186,rx:62,ry:50,fill:'rgba(217,48,37,.10)',stroke:'#d93025','stroke-width':1.5,'stroke-dasharray':'5 4',...NSS,opacity:0});
+  el('path',{id:'gate',d:'M900,1010 C915,995 930,990 948,986',fill:'none',stroke:'#e8a100','stroke-width':3,'stroke-dasharray':'4 3',...NSS,opacity:0});
+  // routes
+  const rt=el('g',{id:'routes'});
+  ['alt','main'].forEach(k=>{el('path',{id:'r_'+k+'_o',d:'',fill:'none','stroke-width':k==='main'?10:9,'stroke-linecap':'round','stroke-linejoin':'round',...NSS},rt);
+    el('path',{id:'r_'+k,d:'',fill:'none','stroke-width':k==='main'?6.5:5.5,'stroke-linecap':'round','stroke-linejoin':'round',...NSS},rt);});
+  el('path',{id:'r_hi_o',d:'',fill:'none',stroke:'#1557b0','stroke-width':10,'stroke-linecap':'round',...NSS},rt);
+  el('path',{id:'r_hi',d:'',fill:'none',stroke:'#1a73e8','stroke-width':6.5,'stroke-linecap':'round',...NSS},rt);
+  el('path',{id:'r_traf',d:'',fill:'none',stroke:'#f29900','stroke-width':6.5,'stroke-linecap':'butt',...NSS},rt);
+  el('path',{id:'r_jam',d:'',fill:'none',stroke:'#d93025','stroke-width':6.5,'stroke-linecap':'butt',...NSS},rt);
+  el('path',{id:'r_done',d:'',fill:'none',stroke:'#9aa0a6','stroke-width':6.5,'stroke-linecap':'round',...NSS},rt);
+  // labels
+  const gl=el('g',{'font-family':'Google Sans,sans-serif'});labels=[];
+  TOWNS.forEach(t=>{const tx=el('text',{x:t[1],y:t[2],'text-anchor':'start','font-weight':t[4]>=14?500:400,fill:'#3c4043',stroke:'#ffffff','stroke-width':3,'paint-order':'stroke',...NSS},gl);tx.textContent=t[0];labels.push({e:tx,s:t[4],min:t[5],x:t[1],y:t[2],off:1})});
+  [['Arabian Sea',-20,700,14,0,'#3b6b8c'],['Sahyadri ghats',640,1040,11,.3,'#4f7a3a']].forEach(a=>{const tx=el('text',{x:a[1],y:a[2],'text-anchor':'middle','font-style':a[0]==='Arabian Sea'?'italic':'normal',fill:a[5],stroke:'#f6f6f4','stroke-width':a[0]==='Arabian Sea'?0:3,'paint-order':'stroke',...NSS},gl);tx.textContent=a[0];labels.push({e:tx,s:a[3],min:a[4],x:a[1],y:a[2],rot:a[6]||0})});
+  // markers
+  markers=[];
+  const mk=(id,x,y,html)=>{const g=el('g',{id,opacity:0});g.innerHTML=html;markers.push({e:g,x,y});return g};
+  const at=(k,t)=>{const p=P[k],L=p.getTotalLength();const q=p.getPointAtLength(L*t);return[q.x,q.y]};
+  const sym=(bg,icon,fg='#fff',lab='')=>`<circle r="13" fill="${bg}" stroke="#fff" stroke-width="2.5"/><g transform="translate(-8,-8) scale(.6667)"><path fill="${fg}" d="${ICON[icon]}"/></g>${lab?`<g transform="translate(17,-9)"><rect width="${lab.length*6.6+14}" height="19" rx="9.5" fill="#fff" stroke="#e0e0e0"/><text x="7" y="13.5" font-size="11.5" font-weight="500" fill="#3c4043" font-family="Google Sans,sans-serif">${lab}</text></g>`:''}`;
+  let q=at('Acity',.42); mk('m_bridge',q[0],q[1],sym('#d93025','bridge','#fff','Low bridge 4.2 m'));
+  mk('m_zone',828,1186,`<g transform="translate(-60,-12)"><rect width="120" height="24" rx="12" fill="#d93025"/><text x="60" y="16" text-anchor="middle" font-size="11" font-weight="500" fill="#fff" font-family="Google Sans,sans-serif">No trucks · 4–10 PM</text></g>`);
+  q=at('B',.62); mk('m_inc',q[0],q[1],sym('#d93025','alert','#fff','Accident'));
+  q=at('B',.16); mk('m_fuel',q[0],q[1],sym('#1a73e8','gasStation','#fff','Food Mall'));
+  q=at('B',.30); mk('m_t1',q[0],q[1],`<circle r="9" fill="#fff" stroke="#5f6368" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#5f6368" font-family="Google Sans">₹</text>`);
+  q=at('B',.93); mk('m_t2',q[0],q[1],`<circle r="9" fill="#fff" stroke="#5f6368" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#5f6368" font-family="Google Sans">₹</text>`);
+  markers.filter(x=>/m_t[12]/.test(x.e.id)).forEach(x=>x.min=.6);mk('m_gate',948,986,`<circle r="9" fill="#f9ab00" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Google Sans">?</text>`);
+  const POIC={food:['#f29900','#b06000','silverwareForkKnife'],fuel:['#4285f4','#1967d2','gasStation'],hotel:['#e8467c','#c2185b','bed'],shop:['#1a73e8','#1967d2','shopping'],temple:['#80868b','#5f6368','templeHindu'],hosp:['#ea4335','#c5221f','hospitalBox'],park:['#34a853','#188038','pineTree'],ware:['#8d6e63','#6d4c41','warehouse'],fact:['#8d6e63','#6d4c41','factory']};
+  [[392,112,'food','Hotel Sai Palace'],[322,178,'fuel','Shree Ganesh Fuels'],[418,196,'ware','Bhiwandi Logistics Park'],[340,92,'temple','Shiv Mandir'],[296,232,'shop','Kalyan Road Market'],[446,146,'hotel','Highway Inn'],[372,262,'hosp','City Hospital'],[318,300,'park','Kasheli Garden'],[456,222,'food','Punjabi Dhaba'],
+   [478,742,'food','Khandesh Dhaba'],[530,840,'fuel','Truck Fuel Point'],[612,930,'park','Khandala Point'],[700,1050,'food','Maval Misal House'],[870,1030,'fact','Chakan MIDC Phase 2'],[930,990,'ware','Gate 2 Warehousing']].forEach((p,i)=>{
+    const c=POIC[p[2]];const g=mk('poi'+i,p[0],p[1],`<circle r="10" fill="${c[0]}" stroke="#fff" stroke-width="1.6"/><g transform="translate(-6.5,-6.5) scale(.54)"><path fill="#fff" d="${ICON[c[2]]}"/></g><text x="14" y="4" font-size="11.5" font-weight="500" fill="${c[1]}" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="Google Sans,sans-serif">${p[3]}</text>`);
+    markers[markers.length-1].min=.9;g.setAttribute('opacity',1);g.classList.add('poi')});
+  [['NH48',604,896],['NH548D',842,1048],['NH60',950,860],['NH160',470,90],['NH348',300,590]].forEach((h,i)=>{const w=h[0].length*6.6+10;const g=mk('sh'+i,h[1],h[2],`<rect x="${-w/2}" y="-9" width="${w}" height="18" rx="4" fill="#fff" stroke="#9aa0a6" stroke-width="1"/><text y="4.5" text-anchor="middle" font-size="11" font-weight="700" fill="#3c4043" font-family="Google Sans,sans-serif">${h[0]}</text>`);markers[markers.length-1].min=.28;g.setAttribute('opacity',1)});
+  ['b_main','b_alt'].forEach(id=>mk(id,0,0,''));
+  mk('m_start',360,150,`<circle r="8" fill="#fff" stroke="#3c4043" stroke-width="3"/>`);
+  mk('m_dest',900,1010,`<path d="M0,0 C-3,-8 -11,-13 -11,-22 A11,11 0 1 1 11,-22 C11,-13 3,-8 0,0Z" fill="#ea4335" stroke="#b31412" stroke-width="1"/><circle cy="-22" r="4" fill="#7c0e0b"/>`);
+  mk('m_me',360,150,`<circle r="26" fill="rgba(26,115,232,.16)"/><circle r="9.5" fill="#1a73e8" stroke="#fff" stroke-width="3"/>`);
+  mk('m_puck',360,150,`<path d="M0,-19 L14,15 L0,8 L-14,15Z" fill="#1a73e8" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`);
+}
+function setVB(v){VB=v;map.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);const k=v.w/EW;
+  world.setAttribute('transform',ROT?`rotate(${(-ROT).toFixed(2)} ${RX.toFixed(1)} ${RY.toFixed(1)})`:'');
+  labels.forEach(l=>{l.e.setAttribute('font-size',(l.s*k).toFixed(2));const ax=l.off?l.x+9*k:l.x,ay=l.off?l.y+4.5*k:l.y;if(l.off){l.e.setAttribute('x',ax);l.e.setAttribute('y',ay)}
+    l.e.setAttribute('transform',(l.rot?`rotate(${l.rot} ${l.x} ${l.y})`:'')+(ROT?` rotate(${ROT.toFixed(2)} ${l.x} ${l.y})`:''));const s=1/k;l.e.style.display=s<l.min?'none':''});
+  markers.forEach(m=>{if(m.min)m.e.style.display=(1/k)<m.min?'none':'';m.e.setAttribute('transform',`translate(${m.x},${m.y}) scale(${k}) rotate(${m.rot!=null?m.rot:ROT})`)});}
+function mapBox(tilt){
+  const was=map.dataset.tilt==='1';if(was===tilt)return false;map.dataset.tilt=tilt?'1':'0';
+  if(tilt){EW=W*2;EH=H*1.9;OX=W*.5;OY=H*.75;map.style.cssText=`left:${-OX}px;top:${-OY}px;width:${EW}px;height:${EH}px;right:auto;bottom:auto;transform:perspective(1100px) rotateX(50deg);transform-origin:${OX+196}px ${OY+560}px`}
+  else{EW=W;EH=H;OX=0;OY=0;map.style.cssText=''}
+  return true}
+let anim=null;
+function flyTo(t,ms=650,rot=null){cancelAnimationFrame(anim);const a={...VB},r0={r:ROT,x:RX,y:RY},t0=performance.now();const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const r1=rot?{r:r0.r+((((rot.r-r0.r)%360)+540)%360-180),x:rot.x,y:rot.y}:{r:0,x:r0.x,y:r0.y};
+  if(!r0.r&&rot){r0.x=rot.x;r0.y=rot.y}
+  const f=now=>{let p=Math.min(1,(now-t0)/ms),e=ease(p);ROT=r0.r+(r1.r-r0.r)*e;RX=r0.x+(r1.x-r0.x)*e;RY=r0.y+(r1.y-r0.y)*e;if(p>=1&&!rot)ROT=0;
+    setVB({x:a.x+(t.x-a.x)*e,y:a.y+(t.y-a.y)*e,w:a.w+(t.w-a.w)*e,h:a.h+(t.h-a.h)*e});if(p<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)}
+function fit(b,r){const s=Math.min((r[2]-r[0])/(b[2]-b[0]),(r[3]-r[1])/(b[3]-b[1]));const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,px=(r[0]+r[2])/2+OX,py=(r[1]+r[3])/2+OY;return{x:cx-px/s,y:cy-py/s,w:EW/s,h:EH/s}}
+function centerOn(x,y,px,py,s){return{x:x-(px+OX)/s,y:y-(py+OY)/s,w:EW/s,h:EH/s}}
+const show=(id,on)=>{const e=document.getElementById(id);if(e)e.setAttribute('opacity',on?1:0)};
+function joinD(keys){return keys.map((k,i)=>i?SEG[k].replace(/^M\s*[-\d.]+,[-\d.]+\s*/,''):SEG[k]).join(' ')}
+function segOffsets(m){const ks=[m.A,m.B,m.C];let acc=0;return ks.map(k=>{const L=P[k].getTotalLength(),o={k,o:acc,L};acc+=L;return o})}
+function navPos(i){const m=model(),so=segOffsets(m),st=navSteps()[i];const s=so[st.seg];const L=s.o+s.L*st.t;const tot=so[2].o+so[2].L;
+  const p=P.main.getPointAtLength(L),p2=P.main.getPointAtLength(Math.min(tot,L+4)),p1=P.main.getPointAtLength(Math.max(0,L-4));
+  return{x:p.x,y:p.y,ang:Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI+90,L,tot}}
+let puckAnim=null;
+function bubble(id,on,x,y,text,kind){const m=markers.find(z=>z.e.id===id);if(!m)return;m.e.setAttribute('opacity',on?1:0);if(!on)return;m.x=x;m.y=y;
+  const w=text.length*7.1+(kind==='alt'?36:30),sel=kind==='sel';
+  m.e.innerHTML=`<g transform="translate(8,-38)"><rect x="1.5" y="2.5" width="${w}" height="30" rx="8" fill="rgba(0,0,0,.18)"/><rect width="${w}" height="30" rx="8" fill="${sel?'#fff':'#f1f3f4'}" stroke="${sel?'#fff':'#dadce0'}"/>
+  <path d="M-8,38 L4,22 L14,30Z" fill="${sel?'#fff':'#f1f3f4'}"/>
+  ${kind==='alt'?`<g transform="translate(8,7) scale(.66)"><path fill="#d93025" d="${ICON.alert}"/></g>`:`<g transform="translate(8,7) scale(.66)"><path fill="${sel?'#1a73e8':'#5f6368'}" d="${ICON[kind==='car'?'car':'truck']}"/></g>`}
+  <text x="${kind==='alt'?28:28}" y="20" font-size="13" font-weight="${sel?700:500}" fill="${sel?'#1f1f1f':'#5f6368'}" font-family="Google Sans,sans-serif">${text}</text></g>`}
+function subD(f1,f2){const p=P.main,L=p.getTotalLength();let d='';for(let i=0;i<=24;i++){const q=p.getPointAtLength(L*(f1+(f2-f1)*i/24));d+=(i?' L':'M')+q.x.toFixed(1)+','+q.y.toFixed(1)}return d}
+function updateMap(){
+  const sc=S.screen,m=model();
+  const truck=S.profile&&((sc==='dir'&&S.mode==='truck')||sc==='nav'||sc==='check');
+  const routeOn=sc==='dir'||sc==='nav'||sc==='check'||sc==='arrive';
+  P.main.setAttribute('d',joinD([m.A,m.B,m.C]));
+  const main=$('#r_main'),mo=$('#r_main_o'),alt=$('#r_alt'),ao=$('#r_alt_o');
+  if(routeOn){
+    main.setAttribute('d',P.main.getAttribute('d'));main.setAttribute('stroke','#1a73e8');mo.setAttribute('d',P.main.getAttribute('d'));mo.setAttribute('stroke','#1557b0');
+    let altD='';
+    if(sc==='dir'&&S.mode==='truck'&&!m.car){altD=joinD(['Acity','B','Cpcmc'])}
+    const hi=sc==='nav'&&S.alert==='show'?joinD(['Balt']):'';$('#r_hi').setAttribute('d',hi);$('#r_hi_o').setAttribute('d',hi);
+    if(hi){main.setAttribute('stroke','#aac4e8');mo.setAttribute('stroke','#8eaad3')}
+    alt.setAttribute('d',altD);ao.setAttribute('d',altD);alt.setAttribute('stroke','#b9c2cc');ao.setAttribute('stroke','#98a3ae');
+    const so=segOffsets(m),tot=so[2].o+so[2].L,fB=(t)=>(so[1].o+so[1].L*t)/tot;
+    $('#r_traf').setAttribute('d',hi?'':subD(.035,.07)+' '+subD(fB(.05),fB(.11))+' '+subD(fB(.80),fB(.86)));
+    $('#r_jam').setAttribute('d',(sc==='nav'&&(S.alert==='show'||S.alert==='kept'))?subD(fB(.5),fB(.62)):'');
+  }else{[main,mo,alt,ao,$('#r_hi'),$('#r_hi_o'),$('#r_traf'),$('#r_jam')].forEach(e=>e.setAttribute('d',''))}
+  // route time bubbles
+  const st0=stats(m),cs0=stats({A:'Acity',B:'B',C:'Cpcmc',car:true});
+  if(sc==='dir'){const q1=P.B.getPointAtLength(P.B.getTotalLength()*.12);bubble('b_main',1,q1.x,q1.y,fmtDur(m.car?cs0.min:st0.min),m.car?'sel':'sel');
+    if(!m.car){const q2=P.Acity.getPointAtLength(P.Acity.getTotalLength()*.5);bubble('b_alt',1,q2.x,q2.y,fmtDur(cs0.min)+' · not for trucks','alt')}else bubble('b_alt',0)}
+  else{bubble('b_main',0);bubble('b_alt',0)}
+  document.querySelectorAll('#world .poi').forEach(g=>g.setAttribute('opacity',sc==='home'||sc==='nav'?1:0));
+  show('zone',truck&&m.heavy&&!m.late);show('m_zone',truck&&m.heavy&&!m.late);
+  show('m_bridge',truck&&m.low);show('gate',truck&&sc!=='dir');show('m_gate',truck&&sc!=='dir');
+  show('m_fuel',truck&&stats(m).refuel);show('m_t1',truck);show('m_t2',truck);
+  show('m_inc',sc==='nav'&&(S.alert==='show'||(S.alert==='kept')));
+  show('m_start',routeOn&&sc!=='nav');show('m_dest',routeOn);show('m_me',sc==='home');show('m_puck',sc==='nav');
+  $('#r_done').setAttribute('d','');
+  const tilt=sc==='nav'&&S.alert!=='show';const changed=mapBox(tilt);if(changed){ROT=0;setVB(VB)}
+  const sr=$('#screen').getBoundingClientRect(),k=sr.height/H;
+  const edge=(sel,side,def)=>{const e=document.querySelector('#ov '+sel);if(!e)return def;const r=e.getBoundingClientRect();return (r[side]-sr.top)/k};
+  const BB=[290,135,925,1235];
+  if(sc==='home') flyTo(centerOn(372,185,196,440,1.55));
+  else if(sc==='dir') flyTo(fit(BB,[34,edge('.dtop','bottom',230)+22,356,edge('.sheet','top',460)-14]));
+  else if(sc==='check') flyTo(fit(BB,[34,120,356,440]));
+  else if(sc==='arrive') flyTo(fit(BB,[34,56,356,edge('.sheet','top',400)-12]));
+  else if(sc==='nav'){const p=navPos(S.nav);const mk=markers.find(x=>x.e.id==='m_puck');mk.x=p.x;mk.y=p.y;mk.rot=S.alert==='show'?p.ang:p.ang;
+    if(S.alert==='show') flyTo(fit([500,780,800,1100],[30,200,360,edge('.alert','top',450)-10]));
+    else{const tv=centerOn(p.x,p.y,196,560,1.5);if(changed){ROT=p.ang;RX=p.x;RY=p.y;setVB(tv)}flyTo(tv,800,{r:p.ang,x:p.x,y:p.y})}
+    // travelled part
+    const so=P.main, n=Math.max(2,Math.round(p.L/6));let d='';for(let i=0;i<=n;i++){const q=so.getPointAtLength(p.L*i/n);d+=(i?' L':'M')+q.x.toFixed(1)+','+q.y.toFixed(1)}
+    $('#r_done').setAttribute('d',p.L>1?d:'');}
+}
+
+/* ================= screens ================= */
+function scrHome(){
+  const tr=!!S.profile;
+  const chips=tr?[['truck','Truck stops'],['gasStation','Diesel'],['silverwareForkKnife','Dhabas'],['scaleBalance','Weighbridge'],['wrenchOutline','Repair']]
+               :[['silverwareForkKnife','Restaurants'],['gasStation','Petrol'],['bed','Hotels'],['cartOutline','Groceries']];
+  return `<div class="search">${ic('magnify',22,'#444746')}<span class="q">Search here</span>${tr?`<span class="badge b-grey" style="height:26px">${ic('truck',16)}Truck</span>`:''}<button class="ib" style="width:40px;height:40px">${ic('microphone',22,'#444746')}</button><div class="avatar">R</div></div>
+  <div class="chips">${chips.map(c=>`<span class="chip">${ic(c[0],18,'#444746')}${c[1]}</span>`).join('')}</div>
+  <button class="fab sm" style="top:172px;right:12px">${ic('layersOutline',22)}</button>
+  <button class="fab" style="right:16px;bottom:256px">${ic('crosshairsGps',24,'#444746')}</button>
+  <button class="fab go" data-a="dir" style="right:16px;bottom:184px" aria-label="Directions">${ic('directions',28,'#fff')}</button>
+  ${S.coach&&!tr?`<div class="pulse" style="right:16px;bottom:184px;width:56px;height:56px;border-radius:16px"></div><div class="coach rt" style="right:84px;bottom:192px;width:196px">Going to Chakan MIDC with a load? Tap Directions.</div>`:''}
+  <div class="peek"><div class="handle"></div><h3>Latest in Bhiwandi</h3></div>
+  <div class="bnav"><div class="on"><span class="ind">${ic('mapMarker',22,'#041e49')}</span>Explore</div><div><span class="ind">${ic('bookmarkOutline',22)}</span>You</div><div><span class="ind">${ic('plusCircleOutline',22)}</span>Contribute</div></div>`;
+}
+function scrDir(){
+  const m=model(),st=stats(m),tr=S.mode==='truck'&&S.profile,p=S.profile;
+  const cs=stats({A:'Acity',B:'B',C:'Cpcmc',car:true});
+  const top=`<div class="dtop">
+    <div class="fields"><button class="ib" data-a="home">${ic('arrowLeft',24)}</button>
+      <div class="dots"><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="#1a73e8" stroke-width="3"/></svg><i></i><i></i><i></i>${ic('mapMarkerOutline',18,'#d93025')}</div>
+      <div class="col"><div class="inp">Your location</div><div class="inp">Chakan MIDC Phase 2, Pune</div></div>
+      <button class="ib">${ic('swapVertical',24)}</button></div>
+    <div class="modes">
+      <button class="mode ${S.mode==='car'?'on':''}" data-a="mcar">${ic('car',18)}${fmtDur(cs.min).replace(' min','')}</button>
+      <button class="mode ${S.mode==='truck'?'on':''}" data-a="mtruck" id="mtruck">${ic('truck',18)}${tr?fmtDur(st.min).replace(' min',''):'Truck'} ${tr?'':'<span class="new">NEW</span>'}</button>
+      <button class="mode">${ic('motorbike',18)}2 h 50</button><button class="mode">${ic('train',18)}3 h 40</button><button class="mode">${ic('walk',18)}</button>
+    </div></div>`;
+  let sheet;
+  if(!tr){
+    sheet=`<div class="sheet rsheet" style="padding-bottom:34px"><div class="handle"></div>
+      <div class="big-time"><b>${fmtDur(cs.min)}</b> <span style="color:#5f6368;font-size:18px">(${cs.km} km)</span></div>
+      <div class="sub">Fastest route, the usual traffic</div>
+      <div class="sub" style="margin-top:6px">via Eastern Express Hwy and Mumbai–Pune Expressway</div>
+      <div class="tip">${ic('truck',22,'#174ea6')}<div>Driving a truck? This route goes under a <b>4.2 m bridge</b> in Thane and through Pimpri-Chinchwad, which is <b>closed to heavy vehicles</b> at some hours. <a data-a="mtruck">Use Truck mode</a></div></div>
+      <div class="btns"><button class="pill fill" data-a="carstart">${ic('navigationVariant',18,'#fff')}Start</button><button class="pill out">${ic('formatListBulleted',18)}Steps</button><button class="pill out">${ic('shareVariant',18)}Share</button></div></div>`;
+  }else{
+    const T=TRUCKS[p.type];
+    const reasons=[m.low?`<span class="badge b-ok">${ic('bridge',16)}Avoids 1 low bridge</span>`:'',m.C==='Cdirect'?`<span class="badge b-ok">${ic('signDirection',16)}Avoids no-entry hours</span>`:'',`<span class="badge b-grey">${ic('cash',16)}${rupee(st.toll)} tolls</span>`].join('');
+    const why=m.low||m.C==='Cdirect'?`<details class="why"><summary>Why not the car route? ${ic('chevronDown',18)}</summary><div style="margin-top:6px">The car route (${fmtDur(cs.min)}) ${m.low?'goes under a 4.2 m rail bridge in Thane. Your truck is '+p.h+' m tall':'is fine for your height'}${m.C==='Cdirect'?', and it enters Pimpri-Chinchwad while heavy vehicles are banned (8 AM–12 PM and 4–10 PM).':'.'} A truck-legal route is slower, but a wrong turn costs a fine or a stuck truck.</div></details>`:`<div class="why">Your truck fits the fastest route today.</div>`;
+    sheet=`<div class="sheet rsheet" style="padding-bottom:34px"><div class="handle"></div>
+      <div class="big-time"><b>${fmtDur(st.min)}</b> <span style="color:#5f6368;font-size:18px">(${st.km} km)</span></div>
+      <div class="sub">Fastest route your truck can take${st.stop?' · includes a diesel stop':''}</div>
+      <div class="row" style="gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none">${reasons}</div>
+      ${why}
+      <div class="prof">${ic('truck',26,'#1a73e8')}<div class="t"><b>${p.plate||T.name}</b>${T.name} · ${p.h} m · ${p.w} t · ${p.l} m</div><button class="ib" data-a="edit" aria-label="Edit truck">${ic('pencil',20)}</button></div>
+      <div class="btns"><button class="pill fill" data-a="check">${ic('navigationVariant',18,'#fff')}Start</button><button class="pill out">${ic('formatListBulleted',18)}Steps</button><button class="pill out">${ic('shareVariant',18)}Share</button></div></div>`;
+  }
+  const coach=(S.mode==='car'&&!S.profile)?`<div class="coach up" style="top:250px;left:96px;width:206px">New: routes that check your truck's height, weight and city entry rules.</div>`:'';
+  return top+sheet+coach;
+}
+function truckSvg(t){
+  const d={mini:[60,26,1],medium:[86,36,2],heavy:[112,42,3],trailer:[134,42,4]}[t];const L=d[0],h=d[1],base=58,x0=8;
+  let s=`<svg width="100%" height="62" viewBox="0 0 176 66"><rect x="${x0}" y="${base-10-h}" width="${L}" height="${h}" rx="3" fill="currentColor" opacity=".9"/>`;
+  const cx=x0+L+3;s+=`<path d="M${cx},${base-10} V${base-10-h*.78+6} q0,-6 6,-6 h14 q6,0 9,8 l4,8 V${base-10}Z" fill="currentColor"/><rect x="${cx+16}" y="${base-10-h*.78+3}" width="10" height="${h*.3}" rx="2" fill="#fff" opacity=".85"/>`;
+  s+=`<rect x="${x0-2}" y="${base-12}" width="${L+40}" height="4" rx="2" fill="currentColor" opacity=".6"/>`;
+  const wh=[cx+22];for(let i=0;i<d[2];i++)wh.push(x0+L-12-i*16);if(t==='trailer')wh.push(x0+16);
+  wh.forEach(x=>s+=`<circle cx="${x}" cy="${base-4}" r="7" fill="#202124"/><circle cx="${x}" cy="${base-4}" r="2.5" fill="#9aa0a6"/>`);
+  return s+'</svg>';
+}
+function scrSetup(){
+  const d=S.draft,n=S.setup;
+  const head=`<div class="bar"><button class="ib" data-a="${n>1?'sback':'sclose'}">${ic(n>1?'arrowLeft':'close',24)}</button><h2>Truck mode</h2><span class="muted" style="font-size:13px;padding-right:12px">${n} of 3</span></div>
+    <div class="prog">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+  let body='',ok=true,label='Continue';
+  if(n===1){
+    body=`<h1>Which language should I speak?</h1><p class="lead">Voice directions and the big arrow screen will use it. You can change it any time.</p>
+    <div style="margin-top:10px">${LANGS.map(l=>`<div class="lang ${d.lang===l.k?'on':''}" data-a="lang:${l.k}"><span class="radio"></span><span class="n"><b class="${l.k!=='en'?'dev':''}">${l.n}</b><span>${l.e}</span></span><button class="ib" data-a="hear:${l.k}" aria-label="Hear ${l.e}">${ic('volumeHigh',22,'#1a73e8')}</button></div>`).join('')}
+    <div class="lang dis"><span class="radio"></span><span class="n"><b style="font-size:16px">More languages</b><span>Punjabi, Tamil, Telugu, Kannada, Bengali, Gujarati · next phase</span></span></div></div>
+    <div class="code">${ic('qrcodeScan',22,'#444746')}<div style="margin-top:6px"><b style="font-weight:500">Got a code from your truck owner?</b><br><span class="muted">Your owner can fill in the truck's size for you. Then you only check it.</span></div>
+      ${S.codeOpen?`<div class="in"><input id="code" value="SRL-7731" aria-label="Fleet code"><button class="pill fill" data-a="applycode">Apply</button></div>`:`<button class="pill out" style="margin-top:10px" data-a="opencode">Enter code</button>`}</div>`;
+  }else if(n===2){
+    ok=!!d.type;
+    body=`<h1>What do you drive?</h1><p class="lead">Pick the closest one. We fill in its usual size, and you can change it on the next step.</p>
+    <div class="tgrid">${Object.entries(TRUCKS).map(([k,T])=>`<button class="tcard ${d.type===k?'on':''}" data-a="type:${k}">${d.type===k?`<span class="ck">${ic('check',16,'#fff')}</span>`:''}${truckSvg(k)}<b>${T.name}</b><span>${T.sub}</span></button>`).join('')}</div>`;
+  }else{
+    label='Save truck';
+    const T=TRUCKS[d.type||'heavy'];
+    body=`${d.fleet?`<div class="okbanner">${ic('checkCircle',20,'#137333')}<div>Filled in by <b>Sharma Roadlines</b>, your truck owner. Please check it once.</div></div>`:''}
+    <h1>Check your truck's size</h1><p class="lead">${d.fleet?'If anything is wrong, change it here.':`Usual size for a ${T.name.toLowerCase()}. If your truck is different, change it. It's written on the RC, or ask your owner.`}</p>
+    <div style="margin-top:8px">
+      <div class="field">${ic('arrowExpandVertical',24,'#5f6368')}<div class="l"><b>Height with load</b><span>Used for bridges and height barriers</span></div><div class="step"><button data-a="dim:h:-0.1">${ic('minus',20)}</button><output>${d.h.toFixed(1)} m</output><button data-a="dim:h:0.1">${ic('plus',20)}</button></div></div>
+      <div class="field">${ic('weight',24,'#5f6368')}<div class="l"><b>Total weight</b><span>Truck plus full load</span></div><div class="step"><button data-a="dim:w:-1">${ic('minus',20)}</button><output>${d.w} t</output><button data-a="dim:w:1">${ic('plus',20)}</button></div></div>
+      <div class="field">${ic('truckTrailer',24,'#5f6368')}<div class="l"><b>Length</b><span>For tight turns</span></div><div class="step"><button data-a="dim:l:-0.5">${ic('minus',20)}</button><output>${d.l} m</output><button data-a="dim:l:0.5">${ic('plus',20)}</button></div></div>
+      <div class="field">${ic('cardTextOutline'in ICON?'cardTextOutline':'informationOutline',24,'#5f6368')}<div class="l"><b>Vehicle number</b><span>Optional, for your owner's records</span></div><span style="font-weight:500;font-size:15px">${d.plate}</span></div>
+    </div>
+    <div class="note">${ic('informationOutline',20,'#5f6368')}<div>Load and fuel change every trip, so I'll ask them before you start, not here.</div></div>`;
+  }
+  return `<div class="full">${head}<div class="body">${body}</div><div class="foot"><button class="cta" data-a="snext" ${ok?'':'disabled'}>${label}</button></div></div>`;
+}
+function scrCheck(){
+  const m=model(),st=stats(m),p=S.profile,T=TRUCKS[p.type];
+  const t1=Math.round(T.toll*.75/5)*5,t2=T.toll-t1;
+  const legal=[
+    m.low?['ok','bridge',`Avoids Thane rail underpass (4.2 m)`,`Your truck is ${p.h} m with load`]:['ok','bridge','No low bridges on this route',`Checked for ${p.h} m`],
+    m.heavy?(m.C==='Cdirect'?['ok','signDirection','Avoids Pimpri-Chinchwad no-entry hours','Heavy vehicles banned 8 AM–12 PM and 4–10 PM. You reach it at '+clockAt(MIN[m.A][1]+MIN[m.B][1]-5)+'. Using Talegaon–Chakan Rd.']
+               :['ok','signDirection','Pimpri-Chinchwad is open when you get there','You reach it after 10 PM, so the shorter road via Moshi is allowed']):['ok','signDirection','No city entry limits for your truck',''],
+    ['ok','weight',`Bridges on route carry ${p.w} t`,'No weight-limited roads found'],
+    ['warn','helpCircleOutline','1 road is unverified','Chakan MIDC back gate: 3 drivers say trucks can\'t enter after 8 PM. Not confirmed, so I route you to the main gate.']
+  ];
+  const row=([k,i,a,b])=>`<div class="it"><span class="ico" style="width:28px;height:28px;background:${k==='ok'?'var(--ok-bg)':'var(--amber-bg)'}">${ic(k==='ok'?'check':i,16,k==='ok'?'#137333':'#b06000')}</span><div class="x">${a}${b?`<small>${b}</small>`:''}</div></div>`;
+  return `<div class="full"><div class="bar"><button class="ib" data-a="todir" aria-label="Back to route">${ic('arrowLeft',24)}</button><h2>Before you start</h2></div>
+  <div class="body" style="padding-top:0">
+    <div class="muted" style="font-size:13.5px">Bhiwandi → Chakan MIDC Phase 2</div>
+    <div class="tsum"><span class="t" id="sumT">${fmtDur(st.min)}</span><span class="muted" id="sumK">${st.km} km · arrive ${clockAt(st.min)}</span></div>
+    <div class="seg"><button class="${S.leave==='now'?'on':''}" data-a="leave:now">Leave now · 2:30 PM</button><button class="${S.leave==='late'?'on':''}" data-a="leave:late">Leave 10:30 PM</button></div>
+
+    <div class="card"><div class="hd"><span class="ico" style="background:var(--ok-bg)">${ic('shieldCheckOutline',22,'#137333')}</span><div class="ti"><b>Your truck can take this route</b><span>${T.name} · ${p.h} m · ${p.w} t</span></div></div>${legal.map(row).join('')}</div>
+
+    <div class="card"><div class="hd"><span class="ico" style="background:#e8f0fe">${ic('gasStation',22,'#1a73e8')}</span><div class="ti"><b>Load and fuel today</b><span>Changes your fuel range</span></div></div>
+      <div style="padding:0 14px 14px">
+        <div class="seg" style="margin-top:0">${['empty','half','full'].map(k=>`<button class="${S.load===k?'on':''}" data-a="load:${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+        <div class="row" style="justify-content:space-between;font-size:13.5px;margin-top:10px"><span>Fuel in tank now</span><b style="font-weight:500" id="fuelV">${S.fuel}% · ${Math.round(S.fuel/100*T.tank)} L</b></div>
+        <input class="range" type="range" min="5" max="100" step="1" value="${S.fuel}" id="fuel" aria-label="Fuel in tank">
+        <div id="fuelInfo">${fuelInfo(st)}</div>
+      </div></div>
+
+    <div class="card"><div class="hd"><span class="ico" style="background:#f1f3f4">${ic('cash',22,'#444746')}</span><div class="ti"><b>Tolls ${rupee(T.toll)}</b><span>2 plazas · estimate for your truck class · FASTag</span></div></div>
+      <div class="kv"><span>Khalapur, Expressway</span><span>${rupee(t1)}</span></div><div class="kv"><span>Talegaon, Expressway</span><span>${rupee(t2)}</span></div></div>
+
+    <div class="card"><div class="hd"><span class="ico" style="background:#f1f3f4">${ic('coffeeOutline',22,'#444746')}</span><div class="ti"><b>Break after about 2 hours</b><span>${st.refuel?'Same stop as diesel: Food Mall, Khalapur':'Food Mall, Khalapur (km 74), parking for trucks'}</span></div></div></div>
+    <div style="height:8px"></div>
+  </div>
+  <div class="foot"><button class="cta" data-a="go">${ic('navigationVariant',22,'#fff')}Start trip</button></div></div>`;
+}
+function fuelInfo(st){
+  return st.refuel?`<div class="it" style="padding:8px 0 0;display:flex;gap:10px;font-size:13.5px;line-height:1.4"><span class="ico" style="width:28px;height:28px;background:var(--amber-bg)">${ic('alert',16,'#b06000')}</span><div><b style="font-weight:500">About ${st.range} km of diesel. Trip is ${st.km} km.</b><small style="display:block;color:#5f6368;font-size:12.5px;margin-top:2px">Diesel stop added at Food Mall, Khalapur (km 74). +25 min</small></div></div>`
+   :`<div class="it" style="padding:8px 0 0;display:flex;gap:10px;font-size:13.5px;line-height:1.4"><span class="ico" style="width:28px;height:28px;background:var(--ok-bg)">${ic('check',16,'#137333')}</span><div><b style="font-weight:500">About ${st.range} km of diesel. Enough for ${st.km} km.</b><small style="display:block;color:#5f6368;font-size:12.5px;margin-top:2px">No stop needed. Pumps on the way are shown on the map.</small></div></div>`;
+}
+function curSteps(){return navSteps()}
+function scrNav(){
+  const steps=curSteps(),s=steps[S.nav],p=navPos(S.nav),st=stats(),rem=Math.max(1,Math.round(st.min*(1-p.L/p.tot))),remKm=Math.max(1,Math.round(st.km*(1-p.L/p.tot)));
+  const T=TRUCKS[S.profile.type];
+  const vline=s.v[S.profile.lang];
+  if(S.arrow&&S.alert!=='show'){
+    return `<div class="arrow"><div class="top"><span class="tag">Arrow mode</span><button class="mapbtn" data-a="arrowoff">${ic('mapOutline',18,'#fff')}Map</button></div>
+      <div class="mid">${ic(s.icon,190,'#fff')}<div class="dist">${s.d}<small>${s.u}</small></div><div class="road">${s.road}</div><div class="reg ${S.profile.lang!=='en'?'dev':''}">${vline}</div></div>
+      <div style="display:flex;gap:6px;align-self:center;margin-bottom:14px"><button class="sim" data-a="simprev" style="position:static;background:transparent;color:#bfe8cc;border-color:#3d5a47">◀ Previous</button><button class="sim" data-a="simnext" style="position:static;background:transparent;color:#bfe8cc;border-color:#3d5a47">Next turn ▶</button></div>
+      <div class="bot">${ic(st.refuel&&S.nav<3?'gasStation':'clockOutline',24,'#8fd6a8')}<div>${st.refuel&&S.nav<3?'Diesel: Food Mall, Khalapur':'Next: '+s.then}</div><div class="e"><b>${clockAt(st.min)}</b>${fmtDur(rem)}</div></div></div>`;
+  }
+  let h=`<div class="nwrap"><div class="nbanner"><div class="m">${ic(s.icon,50,'#fff')}<div><div class="d">${s.d} ${s.u}</div><div class="s">${s.road}</div></div></div>
+     ${s.lanes?`<div class="lanes">${s.lanes.map(l=>`<span class="${l[1]?'on':''}">${ic(l[0],24,'#fff')}</span>`).join('')}</div>`:''}
+     ${s.note?`<div class="then"><div class="note">${ic(s.icon==='gasStation'?'gasStation':'truck',16,'#d7f2df')}${s.note}</div></div>`:''}</div>
+     <div class="ntab">Then ${ic(s.thenIcon||'arrowUp',18,'#fff')}<span style="font-weight:400;font-size:13.5px;opacity:.9">${s.then}</span></div>
+     <div class="nunder"><div class="tpill st">${ic('truck',18,'#1a73e8')}Truck route · ${S.profile.h} m · ${S.profile.w} t</div>
+     <div class="nfabs st"><button class="nfab" data-a="sound" aria-label="Sound">${ic(S.voice?'volumeHigh':'volumeOff',22)}</button><button class="nfab" data-a="report" aria-label="Report">${ic('messageAlertOutline',22)}</button><button class="nfab wide" data-a="arrowon">${ic('arrowRightTop',22,'#137333')}Arrow</button></div></div></div>
+   <div class="speed"><div class="cur">${S.nav===0?24:52}<small>km/h</small></div><div class="limit">${S.nav<2?40:60}</div></div>`;
+  if(S.alert==='show'){
+    h+=`<div class="scrim" style="background:rgba(0,0,0,.18)"></div><div class="alert"><div class="handle"></div>
+      <div class="ah"><span class="ico" style="background:var(--red-bg);width:44px;height:44px">${ic('carBrakeAlert',24,'#d93025')}</span><div><h3>Accident ahead on the Expressway</h3><div class="ab">Khandala ghat · about 40 min delay</div></div></div>
+      <div class="alt"><b>Truck-legal way around: old highway via Khandala</b><div class="muted" style="font-size:13px;margin-top:2px">+9 min instead of +40 min</div>
+        <ul><li>${ic('check',16,'#137333')}Open to heavy vehicles now</li><li>${ic('check',16,'#137333')}No height or weight limits for ${S.profile.h} m, ${S.profile.w} t</li><li>${ic('alertOutline',16,'#b06000')}Steep ghat, use a low gear</li>
+        <li>${ic('close',16,'#b3261e')}Not shown: shortcut through Lonavala town, closed to trucks</li></ul></div>
+      <div class="row" style="gap:10px;margin-top:16px"><button class="pill out" style="flex:1;justify-content:center;height:48px;border-radius:24px" data-a="keep">Keep route</button><button class="pill fill" style="flex:1.3;justify-content:center;height:48px;border-radius:24px" data-a="takealt">Take old highway</button></div></div>`;
+    return h;
+  }
+  if(S.report){
+    h+=`<div class="scrim" data-a="rclose"></div><div class="sheet" style="padding:0 20px 30px"><div class="handle"></div>`;
+    if(S.report==='open'){
+      const opts=[['bridge','Low bridge'],['signDirection','No entry for trucks'],['roadVariant','Road closed'],['weight','Weight limit'],['policeBadgeOutline','Police check'],['carBrakeAlert','Jam or accident']];
+      h+=`<h3 style="font-size:20px;font-weight:400;margin-top:6px">What's on the road?</h3><div class="muted" style="font-size:13.5px;margin-top:2px">Other trucks behind you will see it.</div>
+        <div class="rgrid">${opts.map(o=>`<button class="ropt" data-a="rep:${o[1]}"><span class="ico" style="background:#f1f3f4">${ic(o[0],28,'#3c4043')}</span>${o[1]}</button>`).join('')}</div>`;
+    }else{
+      h+=`<div class="row" style="gap:12px;margin-top:8px"><span class="ico" style="background:var(--ok-bg);width:48px;height:48px">${ic('checkCircle',28,'#137333')}</span><div><h3 style="font-size:18px;font-weight:500">Thanks, reported: ${S.report}</h3><div class="muted" style="font-size:13.5px">2 other drivers reported this today</div></div></div>
+        <div class="note" style="margin-top:14px">${ic('helpCircleOutline',20,'#b06000')}<div>Shown to other trucks as <b>unverified</b> until it is confirmed. Wrong road data is worse than none, so one report doesn't change routes on its own.</div></div>
+        <button class="cta" style="margin-top:16px" data-a="rclose">Done</button>`;
+    }
+    return h+`</div>`;
+  }
+  h+=`<div class="simg" style="bottom:${S.toastV?246:134}px"><button class="sim" data-a="simprev" ${S.nav?'':'disabled style="opacity:.45"'}>◀ Previous turn</button><button class="sim" data-a="simnext">Next turn ▶</button></div>`;
+  if(S.toastV) h+=`<div class="voice"><span class="vi">${ic('volumeHigh',20)}</span><div><div class="vt ${S.profile.lang!=='en'?'dev':''}">${vline}</div>${S.profile.lang!=='en'?`<div class="ve">${s.v.en}</div>`:''}</div></div>`;
+  h+=`<div class="eta"><button class="x" data-a="endnav" aria-label="End">${ic('close',24)}</button><div class="c"><b>${fmtDur(rem)}</b><div>${remKm} km · ${clockAt(st.min)}</div></div><button class="x" aria-label="Routes">${ic('sourceBranch',22)}</button></div>`;
+  return h;
+}
+function scrArrive(){
+  const st=stats();
+  return `<div class="sheet arr" style="padding:0 20px 34px"><div class="handle"></div>
+    <button class="ib" data-a="back" aria-label="Back to the trip" style="position:absolute;right:12px;top:14px">${ic('close',22)}</button>
+    <div class="row" style="gap:14px"><div class="big" style="width:56px;height:56px;margin:8px 0">${ic('flag',28,'#137333')}</div><div><h2 style="font-size:22px;font-weight:400">You've arrived</h2><div class="muted" style="font-size:14px">Chakan MIDC Phase 2 · main gate · ${clockAt(st.min)}</div></div></div>
+    <div class="stats"><div class="stat"><b>0</b><span>wrong turns</span></div><div class="stat"><b>0</b><span>restricted roads</span></div><div class="stat"><b>${rupee(st.toll)}</b><span>tolls, as planned</span></div><div class="stat"><b>${st.refuel?1:0}</b><span>diesel stop</span></div></div>
+    <div style="margin-top:18px;font-size:15px;font-weight:500">Was this route right for your truck?</div>
+    <div class="thumbs"><button class="${S.rate==='up'?'on':''}" data-a="rate:up">${ic('thumbUpOutline',22)}Yes</button><button class="${S.rate==='down'?'on':''}" data-a="rate:down">${ic('thumbDownOutline',22)}No</button></div>
+    ${S.rate==='down'?`<div class="note">${ic('messageAlertOutline',20,'#5f6368')}<div>What went wrong? Low bridge, no entry, gate closed… Your answer goes into the unverified list, not straight into routes.</div></div>`:''}
+    <button class="cta" style="margin-top:14px" data-a="restart">Done</button></div>`;
+}
+
+/* ================= render ================= */
+function render(){
+  const sc=S.screen;
+  let h='';
+  if(sc==='home')h=scrHome();else if(sc==='dir')h=scrDir();else if(sc==='setup')h=scrSetup();else if(sc==='check')h=scrCheck();else if(sc==='nav')h=scrNav();else if(sc==='arrive')h=scrArrive();
+  if(S.toast)h+=`<div class="toast">${S.toast}</div>`;
+  $('#ov').innerHTML=h;
+  const dark=sc==='nav'&&S.arrow&&S.alert!=='show';
+  $('#status').className=dark?'light':'';$('#hi').className='home-ind'+(dark?' light':'');
+  $('#clock').textContent=sc==='nav'||sc==='arrive'?(S.leave==='late'?'10:30':'2:30'):'2:30';
+  updateMap();updateTour();
+}
+let toastT,voiceT;
+function toast(t,ms=3200){S.toast=t;render();clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;render()},ms)}
+function speak(txt,lang){try{if(!S.voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang={hi:'hi-IN',mr:'mr-IN',en:'en-IN'}[lang];u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function sayStep(){const s=curSteps()[S.nav];S.toastV=true;speak(s.v[S.profile.lang],S.profile.lang);clearTimeout(voiceT);voiceT=setTimeout(()=>{S.toastV=false;if(S.screen==='nav')render()},5200)}
+function ensureProfile(){if(!S.profile)S.profile={type:'heavy',h:4.5,w:25,l:12,lang:'hi',plate:'MH 04 KU 7731'}}
+function startNav(i=0){ensureProfile();S.screen='nav';S.nav=i;S.alert=null;S.report=null;S.arrow=false;S.alt=false;render();sayStep();render()}
+function simNext(){
+  if(S.screen!=='nav'){if(S.screen==='check'||S.screen==='dir'){startNav(0)}return}
+  if(S.alert==='show'||S.report)return;
+  const steps=curSteps();
+  if(S.nav>=steps.length-1){S.screen='arrive';S.arrow=false;render();return}
+  S.nav++;
+  if(steps[S.nav].alert&&!S.alert){render();sayStep();render();setTimeout(()=>{if(S.screen==='nav'&&S.nav===4&&!S.alert){S.alert='show';S.toastV=false;render();speak({hi:'आगे एक्सप्रेसवे पर हादसा है। पुराने हाईवे से जाने पर 9 मिनट ज़्यादा लगेंगे, ट्रक के लिए खुला है।',mr:'पुढे एक्सप्रेसवेवर अपघात आहे. जुन्या हायवेने 9 मिनिटे जास्त लागतील, ट्रकसाठी खुला आहे.',en:'Accident ahead on the Expressway. The old highway is open to trucks and adds 9 minutes.'}[S.profile.lang],S.profile.lang)}},1300);return}
+  render();sayStep();render();
+}
+
+/* ================= tour ================= */
+const TOUR=[
+  {id:'home',t:'Open Maps',d:'Starts in normal Google Maps. Truck mode is a travel mode inside it, not a new app.'},
+  {id:'dir',t:'Car route vs Truck tab',d:'The car route looks fine, but goes under a 4.2 m bridge. Solves: “Which road can my truck actually take?”'},
+  {id:'setup',t:'One-time truck setup',d:'Language, truck type, size. A code from the owner can fill it. Trade-off: setup effort vs accuracy.'},
+  {id:'route',t:'Truck-legal route',d:'Avoids the low bridge and the no-entry hours. Solves: “Is there a low bridge or no-entry zone ahead?”'},
+  {id:'check',t:'Trip check before start',d:'Tolls, diesel sized to the tank, breaks, entry rules by time. Solves: “How much will tolls cost?” and “Will I reach the next fuel stop?”'},
+  {id:'nav',t:'Voice in my language',d:'Short prompts in Hindi or Marathi, with truck reasons. Solves: “I can\'t watch the screen while driving.”'},
+  {id:'arrow',t:'Big arrow mode',d:'One huge arrow, distance and road name. No map detail to read.'},
+  {id:'alert',t:'Jam ahead, legal way around',d:'Only offers alternatives a truck may use. Solves: “Which road can a truck legally use?”'},
+  {id:'report',t:'Report a road',d:'Reports stay “unverified” until confirmed. Trade-off: wrong data is worse than none.'},
+  {id:'arrive',t:'Arrive',d:'Main metric: trips with no wrong-turn reroute and no restricted-road violation.'}
+];
+function tourIdx(){const sc=S.screen;if(sc==='home')return 0;if(sc==='dir')return S.mode==='truck'&&S.profile?3:1;if(sc==='setup')return 2;if(sc==='check')return 4;
+  if(sc==='nav'){if(S.report)return 8;if(S.alert==='show')return 7;if(S.arrow)return 6;return 5}return 9}
+function goTour(i){
+  const id=TOUR[i].id;cancelAnimationFrame(anim);clearTimeout(voiceT);S.toastV=false;S.toast=null;
+  if(id==='home'){const v=S.voice;S=S0();S.voice=v;}
+  else if(id==='dir'){S.screen='dir';S.mode='car';S.coach=false}
+  else if(id==='setup'){S.screen='setup';S.setup=1;S.codeOpen=false}
+  else if(id==='route'){ensureProfile();S.screen='dir';S.mode='truck';S.alt=false;S.alert=null}
+  else if(id==='check'){ensureProfile();S.screen='check';S.alt=false;S.alert=null}
+  else if(id==='nav'){startNav(1);return}
+  else if(id==='arrow'){ensureProfile();S.screen='nav';S.nav=2;S.arrow=true;S.alert=null;S.report=null;S.alt=false;render();sayStep();render();return}
+  else if(id==='alert'){ensureProfile();S.screen='nav';S.nav=4;S.arrow=false;S.report=null;S.alt=false;S.alert='show'}
+  else if(id==='report'){ensureProfile();S.screen='nav';S.nav=3;S.arrow=false;S.alert=null;S.report='open'}
+  else if(id==='arrive'){ensureProfile();S.screen='arrive';S.arrow=false;S.alert=null;S.report=null}
+  render();
+}
+function updateTour(){
+  const i=tourIdx();
+  $('#steps').innerHTML=TOUR.map((s,j)=>`<li class="${i===j?'on':''}" data-a="tour:${j}"><span class="n">${String(j+1).padStart(2,'0')}</span><b>${s.t}</b><small>${s.d}</small></li>`).join('');
+  $('#miniT').textContent=`${String(i+1).padStart(2,'0')} · ${TOUR[i].t}`;
+  $('#tSound').innerHTML=(S.voice?'Voice on':'Voice off');$('#tBack').disabled=!HIST.length;$('#mBack').disabled=!HIST.length;
+  const ok=S.screen==='nav'&&!S.report&&S.alert!=='show';$('#tSim').disabled=!(ok||S.screen==='check');
+  $('#tSim').textContent=S.screen==='check'?'Start trip ›':'Next turn ›';
+  const on=document.querySelector('#steps li.on'),ul=$('#steps');if(on){const t=on.offsetTop-ul.offsetTop;if(t<ul.scrollTop||t+on.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=Math.max(0,t-20)}
+}
+
+/* ================= history ================= */
+let HIST=[];
+function snap(){return JSON.stringify({...S,toast:null,toastV:false})}
+function pushH(){const v=snap();if(HIST[HIST.length-1]!==v){HIST.push(v);if(HIST.length>100)HIST.shift()}}
+function goBack(){if(!HIST.length)return;clearTimeout(voiceT);clearTimeout(toastT);try{speechSynthesis.cancel()}catch(e){};S=JSON.parse(HIST.pop());render()}
+function simPrev(){if(S.screen!=='nav'||S.nav===0)return;S.nav--;S.report=null;if(S.nav<4){S.alert=null;S.alt=false}else if(S.alert==='show')S.alert=null;render();sayStep();render()}
+/* ================= actions ================= */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  if(t.closest('.lang')&&t.matches('.ib'))e.stopPropagation();
+  const [a,b,c]=t.dataset.a.split(':');
+  if(t.disabled)return;
+  if(!['back','sound','hear','opencode'].includes(a))pushH();
+  const d=S.draft;
+  switch(a){
+    case 'dir':S.screen='dir';S.mode=S.profile?'truck':'car';S.coach=false;break;
+    case 'home':S.screen='home';break;
+    case 'mcar':S.mode='car';break;
+    case 'mtruck':if(S.profile){S.mode='truck'}else{S.screen='setup';S.setup=1;S.codeOpen=false}break;
+    case 'carstart':return toast('This prototype follows Truck mode. Try the Truck tab.');
+    case 'edit':S.draft={...S.draft,...S.profile,fleet:false};S.screen='setup';S.setup=3;break;
+    case 'sclose':S.screen='dir';break;
+    case 'sback':S.setup--;break;
+    case 'lang':d.lang=b;break;
+    case 'hear':{const L=LANGS.find(x=>x.k===b);speak({hi:'500 मीटर बाद बाएँ मुड़ें',mr:'500 मीटरनंतर डावीकडे वळा',en:'In 500 metres, turn left'}[b],b);d.lang=b;
+      if(!window.speechSynthesis){render();return toast('Voice sample: your browser has no speech voices.')}break;}
+    case 'opencode':S.codeOpen=true;break;
+    case 'applycode':Object.assign(d,{type:'heavy',h:4.5,w:25,l:12,fleet:true,plate:'MH 04 KU 7731'});S.setup=3;break;
+    case 'type':{const T=TRUCKS[b];Object.assign(d,{type:b,h:T.h,w:T.w,l:T.l,fleet:false});break;}
+    case 'dim':{const k=b,v=parseFloat(c);d[k]=Math.max(k==='h'?2:k==='w'?2:3,Math.round((d[k]+v)*10)/10);break;}
+    case 'snext':
+      if(S.setup<3){if(S.setup===2&&!d.type)return;if(S.setup===1&&!d.type){S.setup=2}else S.setup++;break}
+      S.profile={type:d.type||'heavy',h:d.h,w:d.w,l:d.l,lang:d.lang,plate:d.plate};S.screen='dir';S.mode='truck';render();
+      return toast('Truck saved. Routes now skip roads your truck can\'t take.');
+    case 'check':S.screen='check';break;
+    case 'todir':S.screen='dir';break;
+    case 'leave':S.leave=b;break;
+    case 'load':S.load=b;break;
+    case 'go':startNav(0);return;
+    case 'simnext':simNext();return;
+    case 'simprev':simPrev();return;
+    case 'back':goBack();return;
+    case 'arrowon':S.arrow=true;render();sayStep();break;
+    case 'arrowoff':S.arrow=false;break;
+    case 'sound':S.voice=!S.voice;if(!S.voice)try{speechSynthesis.cancel()}catch(e){}break;
+    case 'report':S.report='open';break;
+    case 'rep':S.report=b;break;
+    case 'rclose':S.report=null;break;
+    case 'keep':S.alert='kept';render();return toast('Keeping the Expressway. Delay about 40 min.');
+    case 'takealt':S.alert='taken';S.alt=true;render();speak({hi:'ठीक है, पुराने हाईवे से चलते हैं',mr:'ठीक आहे, जुन्या हायवेने जाऊ',en:'OK, taking the old highway'}[S.profile.lang],S.profile.lang);return toast('Rerouted on a truck-legal road. +9 min.');
+    case 'endnav':S.screen='dir';S.mode='truck';break;
+    case 'rate':S.rate=b;break;
+    case 'restart':goTour(0);HIST=[];render();return;
+    case 'tour':goTour(+b);return;
+    case 'prev':goTour(Math.max(0,tourIdx()-1));return;
+    case 'next':goTour(Math.min(TOUR.length-1,tourIdx()+1));return;
+  }
+  render();
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='fuel'){S.fuel=+e.target.value;const st=stats(),T=TRUCKS[S.profile.type];
+    $('#fuelV').textContent=`${S.fuel}% · ${Math.round(S.fuel/100*T.tank)} L`;$('#fuelInfo').innerHTML=fuelInfo(st);
+    $('#sumT').textContent=fmtDur(st.min);$('#sumK').textContent=`${st.km} km · arrive ${clockAt(st.min)}`;updateMap();}
+});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){pushH();simNext()}else if(e.key==='ArrowLeft'||e.key==='Backspace'){e.preventDefault();goBack()}});
+
+/* ================= layout ================= */
+function layout(){
+  const narrow=innerWidth<=900;
+  const availH=innerHeight-(narrow?(document.body.classList.contains('embedded')?64:120):40), availW=narrow?innerWidth-16:innerWidth-372-56-40;
+  const s=Math.min(1,availH/886,availW/435);
+  const ph=$('#phone');ph.style.transform=`scale(${s})`;ph.style.left=4*s+'px';
+  $('#stage').style.width=435*s+'px';$('#stage').style.height=886*s+'px';
+}
+addEventListener('resize',layout);
+if(location.hash==='#embed')document.body.classList.add('embedded');
+buildMap();setVB(VB);layout();
+const qs=new URLSearchParams(location.search);
+if(qs.get('step')){goTour(Math.max(0,Math.min(9,(+qs.get('step'))-1)))}else render();
+if(qs.get('voice')==='off'){S.voice=false;render()}
+</script>
+</body>
+</html>
